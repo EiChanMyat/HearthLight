@@ -1,0 +1,116 @@
+/* Hearthlight: landing and sign-in pages. Warm paper, deep jade for trust, marigold for the next step. */
+:root{
+  --paper:#FFF5EC; --blush:#FBE1D8; --mist:#DDEBE5; --jade:#17483F; --jade-2:#245E53;
+  --marigold:#F2A93B; --marigold-hover:#F6B955; --rose:#E0566A;
+  --ink:#2B2320; --soft:#6B5D55; --line:#EBD9CB;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:18px/1.65 "Nunito Sans",system-ui,"Segoe UI","Noto Sans Myanmar",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Young Serif",Georgia,"Noto Serif Myanmar",serif;font-weight:400;line-height:1.12;margin:0;color:var(--jade)}
+p{margin:0}
+a{color:var(--jade)}
+:focus-visible{outline:3px solid var(--jade);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* buttons */
+.btn{display:inline-block;font:inherit;font-weight:800;font-size:17px;line-height:1.2;padding:14px 26px;border-radius:999px;
+  border:2px solid transparent;text-decoration:none;cursor:pointer;text-align:center}
+.btn-warm{background:var(--marigold);color:var(--ink)}
+.btn-warm:hover{background:var(--marigold-hover)}
+.btn-jade{background:var(--jade);color:#fff}
+.btn-jade:hover{background:var(--jade-2)}
+.btn-line{border-color:var(--jade);color:var(--jade);background:transparent}
+.btn-line:hover{background:var(--mist)}
+.btn[disabled]{opacity:.6;cursor:wait}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Young Serif",Georgia,serif;font-size:22px;color:var(--jade);text-decoration:none}
+.top nav{display:flex;align-items:center;gap:24px}
+.navlink{font-weight:700;text-decoration:none}
+.navlink:hover{text-decoration:underline}
+.top .btn{padding:10px 20px;font-size:16px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:56px 0 72px}
+.hero h1{font-size:clamp(2.4rem,5.2vw,4rem);letter-spacing:-.01em}
+.lede{margin-top:22px;font-size:1.2rem;max-width:34em;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:32px}
+.small{font-size:.95rem;color:var(--soft)}
+.hero .small{margin-top:18px}
+.art{width:100%;height:auto;display:block;border-radius:32px;overflow:hidden}
+.flow{stroke-dasharray:3 12;animation:flow 2.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-30}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}html{scroll-behavior:auto}}
+
+/* how it works */
+.how{background:var(--blush);padding:80px 0}
+.how-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px}
+.how h2,.trust h2,.cta h2{font-size:clamp(1.9rem,3.6vw,2.6rem)}
+.how .intro{margin-top:16px;color:var(--soft);max-width:22em}
+.steps{list-style:none;margin:0;padding:0;border-left:3px solid var(--jade)}
+.steps li{position:relative;padding:0 0 34px 34px}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:attr(data-n);position:absolute;left:-17px;top:-2px;width:31px;height:31px;border-radius:50%;
+  background:var(--marigold);color:var(--ink);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.steps h3{font-size:1.4rem}
+.steps p{margin-top:6px;max-width:32em}
+
+/* trust */
+.trust{padding:84px 0}
+.trust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:40px}
+.fact{border-top:4px solid var(--marigold);padding-top:18px}
+.fact h3{font-size:1.3rem}
+.fact p{margin-top:8px}
+
+/* closing call to action */
+.cta{background:var(--jade);color:var(--paper);padding:72px 0;text-align:left}
+.cta h2{color:var(--paper)}
+.cta p{margin-top:12px;max-width:30em;color:#E8F0EC}
+.cta .actions{margin-top:28px}
+.cta .btn-line{border-color:var(--paper);color:var(--paper)}
+.cta .btn-line:hover{background:rgba(255,255,255,.12)}
+.cta :focus-visible{outline-color:var(--paper)}
+
+footer{padding:32px 0 40px}
+footer p{max-width:44em}
+
+/* sign-in page */
+.auth-page{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--paper) 0,var(--blush) 100%)}
+.auth-main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:12px 20px 48px}
+.card{width:100%;max-width:480px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px 30px;box-shadow:0 12px 40px rgba(23,72,63,.10)}
+.card h1{font-size:2rem}
+.card .sub{margin-top:8px;color:var(--soft);font-size:1rem}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--mist);border-radius:999px;padding:5px;margin:22px 0 8px}
+.switch button{font:inherit;font-weight:800;font-size:16px;padding:10px;border:0;border-radius:999px;background:transparent;color:var(--jade);cursor:pointer}
+.switch button[aria-selected="true"]{background:var(--jade);color:#fff}
+form{margin-top:8px}
+label,.legend{display:block;font-weight:700;font-size:.95rem;margin-top:16px}
+.opt{font-weight:400;color:var(--soft)}
+input[type=text],input[type=email],input[type=password],input[type=tel]{width:100%;margin-top:6px;padding:12px 14px;font:inherit;font-size:1rem;
+  color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px}
+input:focus{outline:none;border-color:var(--jade)}
+.hint{font-size:.88rem;color:var(--soft);margin-top:6px;font-weight:400}
+.show{display:flex;align-items:center;gap:8px;font-weight:400;font-size:.92rem;margin-top:10px;cursor:pointer}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;border:0;padding:0;min-width:0}
+.role{position:relative;margin:0;font-weight:400}
+.role input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.role span{display:block;height:100%;padding:14px;border:2px solid var(--line);border-radius:14px;line-height:1.35}
+.role b{display:block;color:var(--jade);font-size:1.02rem}
+.role small{color:var(--soft);font-size:.86rem}
+.role input:checked + span{border-color:var(--jade);background:var(--mist)}
+.role input:focus-visible + span{outline:3px solid var(--jade);outline-offset:2px}
+.msg{margin-top:16px;padding:12px 14px;border-radius:12px;font-size:.98rem;background:#FDE8E8;color:#7A1F1F}
+.msg[hidden]{display:none}
+.card .btn{width:100%;margin-top:22px}
+.legend-note{margin-top:20px;text-align:center}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;gap:32px;padding:32px 0 56px}
+  .how-grid{grid-template-columns:1fr;gap:32px}
+  .trust-grid{grid-template-columns:1fr;gap:28px}
+  .navlink{display:none}
+}
+@media(max-width:480px){.card{padding:26px 20px}.roles{grid-template-columns:1fr}body{font-size:17px}}

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthlight: help is closer than you think</title>
+<meta name="description" content="Hearthlight connects people who need food, water, medicine or shelter with neighbours who are ready to give.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="index.html">
+      <svg width="30" height="30" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>
+      Hearthlight
+    </a>
+    <nav>
+      <a class="navlink" href="#how">How it works</a>
+      <a class="btn btn-line" id="navBtn" href="login.html">Sign in</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="h1">
+      <div>
+        <h1 id="h1">Help is closer than you think.</h1>
+        <p class="lede">Hearthlight connects people who need food, water, medicine or shelter with neighbours who are ready to give. A coordinator checks every request, and every gift is written in an open record.</p>
+        <div class="actions">
+          <a class="btn btn-warm" href="login.html#register-requester">I need help</a>
+          <a class="btn btn-jade" href="login.html#register-donor">I want to give</a>
+        </div>
+        <p class="small">Free to use. An account needs only a name, an email and a password.</p>
+      </div>
+
+      <svg class="art" viewBox="0 0 520 440" role="img" aria-labelledby="art-title">
+        <title id="art-title">Two homes joined by a dotted path with a heart between them, showing help travelling from one to the other</title>
+        <circle cx="262" cy="215" r="196" fill="#FBE1D8"/>
+        <circle cx="408" cy="84" r="48" fill="#F9D58B"/>
+        <circle cx="408" cy="84" r="31" fill="#F2A93B"/>
+        <path d="M0 362 C90 322 190 332 270 354 C350 376 440 332 520 344 L520 440 L0 440Z" fill="#DDEBE5"/>
+        <path d="M0 394 C110 366 200 386 290 398 C380 410 450 386 520 392 L520 440 L0 440Z" fill="#BFD9CF"/>
+
+        <g transform="translate(46 252)">
+          <rect x="0" y="44" width="124" height="88" rx="6" fill="#FFF5EC"/>
+          <path d="M-12 50 L62 0 L136 50Z" fill="#17483F"/>
+          <rect x="20" y="66" width="32" height="32" rx="5" fill="#F2A93B"/>
+          <rect x="76" y="84" width="28" height="48" rx="5" fill="#245E53"/>
+        </g>
+        <g transform="translate(352 288)">
+          <rect x="0" y="34" width="100" height="72" rx="6" fill="#FFF5EC"/>
+          <path d="M-10 40 L50 0 L110 40Z" fill="#245E53"/>
+          <rect x="16" y="54" width="26" height="26" rx="4" fill="#F2A93B"/>
+          <rect x="62" y="68" width="22" height="38" rx="4" fill="#17483F"/>
+        </g>
+
+        <path class="flow" d="M188 338 C212 196 330 196 352 344" fill="none" stroke="#17483F" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="270" cy="226" r="30" fill="#FFF5EC"/>
+        <g transform="translate(270 226) scale(2.3)"><path d="M0 8 C-14 -4 -10 -16 0 -9 C10 -16 14 -4 0 8Z" fill="#E0566A"/></g>
+
+        <circle cx="30" cy="372" r="16" fill="#245E53"/><rect x="28" y="378" width="4" height="22" fill="#17483F"/>
+        <circle cx="494" cy="380" r="13" fill="#245E53"/><rect x="492" y="385" width="4" height="18" fill="#17483F"/>
+      </svg>
+    </section>
+  </main>
+</div>
+
+<section class="how" id="how" aria-labelledby="how-h">
+  <div class="wrap how-grid">
+    <div>
+      <h2 id="how-h">How it works</h2>
+      <p class="intro">Four steps, from asking to arriving.</p>
+    </div>
+    <ol class="steps">
+      <li data-n="1">
+        <h3>Someone asks</h3>
+        <p>A person shares what they need, how urgent it is, and where helpers should bring it.</p>
+      </li>
+      <li data-n="2">
+        <h3>A coordinator checks</h3>
+        <p>Every request is looked at by a coordinator before it joins the queue, so help goes to real needs.</p>
+      </li>
+      <li data-n="3">
+        <h3>A neighbour gives</h3>
+        <p>The platform suggests the nearest donation that has enough to give. The most urgent and longest-waiting requests come first.</p>
+      </li>
+      <li data-n="4">
+        <h3>It arrives, and it's written down</h3>
+        <p>Pickup, delivery and every change along the way are added to an open record.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="trust" aria-labelledby="trust-h">
+  <div class="wrap">
+    <h2 id="trust-h">Built so that kindness can be trusted</h2>
+    <div class="trust-grid">
+      <div class="fact">
+        <h3>Checked before matched</h3>
+        <p>No request reaches the queue until a coordinator has verified it.</p>
+      </div>
+      <div class="fact">
+        <h3>Nobody is forgotten</h3>
+        <p>Urgent needs come first, but the longer someone waits, the higher their request rises.</p>
+      </div>
+      <div class="fact">
+        <h3>An open record</h3>
+        <p>Each entry carries the fingerprint of the one before it, so any change to past history shows up.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-h">
+  <div class="wrap">
+    <h2 id="cta-h">Ready to ask, or ready to give?</h2>
+    <p>Create an account in about a minute.</p>
+    <div class="actions">
+      <a class="btn btn-warm" href="login.html#register">Create an account</a>
+      <a class="btn btn-line" href="login.html">Sign in</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="small">Hearthlight is a student capstone project. If someone is in danger, please call your local emergency number first.</p>
+  </div>
+</footer>
+
+<script src="auth.js"></script>
+<script>
+  // If you are already signed in, take people straight to the map.
+  if (Auth.token && Auth.user) {
+    const b = document.getElementById('navBtn');
+    b.textContent = 'Open the map';
+    b.href = 'app.html';
+  }
+</script>
+</body>
+</html>

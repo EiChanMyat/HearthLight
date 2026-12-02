@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in: Hearthlight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="auth-page">
+<div class="wrap" style="width:100%">
+  <header class="top">
+    <a class="logo" href="index.html">
+      <svg width="30" height="30" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>
+      Hearthlight
+    </a>
+  </header>
+</div>
+
+<main class="auth-main">
+  <div class="card">
+    <h1 id="title">Welcome back</h1>
+    <p class="sub" id="sub">Sign in to open your dashboard.</p>
+
+    <div class="switch" role="tablist" aria-label="Sign in or create an account">
+      <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="login-form">Sign in</button>
+      <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="register-form">Create account</button>
+    </div>
+
+    <form id="login-form" novalidate>
+      <label for="l-email">Email</label>
+      <input id="l-email" type="email" autocomplete="email" required>
+      <label for="l-pass">Password</label>
+      <input id="l-pass" type="password" autocomplete="current-password" required>
+      <label class="show"><input type="checkbox" data-show="l-pass"> Show password</label>
+      <button class="btn btn-jade" type="submit">Sign in</button>
+    </form>
+
+    <form id="register-form" novalidate hidden>
+      <fieldset class="roles" style="margin-top:14px">
+        <legend class="legend">How would you like to use it?</legend>
+        <label class="role"><input type="radio" name="role" value="REQUESTER" checked><span><b>I need help</b><small>Ask for food, water, medicine or shelter.</small></span></label>
+        <label class="role"><input type="radio" name="role" value="DONOR"><span><b>I want to give</b><small>Offer supplies you can share.</small></span></label>
+      </fieldset>
+      <label for="r-name">Your name</label>
+      <input id="r-name" type="text" autocomplete="name" maxlength="100" required>
+      <label for="r-email">Email</label>
+      <input id="r-email" type="email" autocomplete="email" maxlength="200" required>
+      <label for="r-phone">Phone <span class="opt">(optional)</span></label>
+      <input id="r-phone" type="tel" autocomplete="tel" maxlength="30">
+      <label for="r-pass">Password</label>
+      <input id="r-pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="r-hint">
+      <div class="hint" id="r-hint">At least 8 characters.</div>
+      <label class="show"><input type="checkbox" data-show="r-pass"> Show password</label>
+      <button class="btn btn-jade" type="submit">Create account</button>
+    </form>
+
+    <p class="msg" id="msg" role="alert" hidden></p>
+    <p class="small legend-note">Coordinator accounts are set up by an administrator.</p>
+  </div>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+if (Auth.token && Auth.user) location.replace('app.html');
+
+function setMode(m) {
+  const reg = m === 'register';
+  $('login-form').hidden = reg;
+  $('register-form').hidden = !reg;
+  $('tab-login').setAttribute('aria-selected', String(!reg));
+  $('tab-register').setAttribute('aria-selected', String(reg));
+  $('title').textContent = reg ? 'Join Hearthlight' : 'Welcome back';
+  $('sub').textContent = reg ? 'Create a free account. It takes about a minute.' : 'Sign in to open your dashboard.';
+  showMsg('');
+}
+function showMsg(text) {
+  const m = $('msg');
+  m.textContent = text;
+  m.hidden = !text;
+}
+$('tab-login').onclick = () => setMode('login');
+$('tab-register').onclick = () => setMode('register');
+
+// Links from the home page: login.html#register-requester, #register-donor, #register
+const h = location.hash.replace('#', '');
+if (h.startsWith('register')) {
+  setMode('register');
+  if (h === 'register-donor') document.querySelector('input[value=DONOR]').checked = true;
+}
+
+document.querySelectorAll('[data-show]').forEach(box =>
+  box.onchange = () => { $(box.dataset.show).type = box.checked ? 'text' : 'password'; });
+
+async function send(url, body, button) {
+  showMsg('');
+  button.disabled = true;
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const text = await res.text();
+    if (!res.ok) {
+      showMsg(res.status === 400 ? 'Please check your details and try again.' : (text || 'Something went wrong. Please try again.'));
+      return;
+    }
+    Auth.save(JSON.parse(text));
+    location.replace('app.html');
+  } catch (e) {
+    showMsg('We could not reach the server. Check your connection and try again.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('login-form').onsubmit = e => {
+  e.preventDefault();
+  const email = $('l-email').value.trim(), password = $('l-pass').value;
+  if (!email || !password) return showMsg('Please enter your email and password.');
+  send('/api/auth/login', { email, password }, e.submitter || e.target.querySelector('button[type=submit]'));
+};
+
+$('register-form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('r-name').value.trim(), email = $('r-email').value.trim(), password = $('r-pass').value;
+  if (!name) return showMsg('Please enter your name.');
+  if (!email.includes('@')) return showMsg('Please enter a valid email address.');
+  if (password.length < 8) return showMsg('Your password needs at least 8 characters.');
+  send('/api/auth/register', {
+    name, email, password, phone: $('r-phone').value.trim(),
+    role: document.querySelector('input[name=role]:checked').value
+  }, e.submitter || e.target.querySelector('button[type=submit]'));
+};
+</script>
+</body>
+</html>
