@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -18,6 +19,8 @@ public class DonationService {
     public Donation create(Donation d) {
         d.setId(null);
         d.setVersion(null);
+        d.setCreatedAt(Instant.now());
+        d.setQuantityOffered(d.getQuantityAvailable());
         Donation saved = repo.save(d);
         ledger.append("DONATION_RECEIVED", saved.getId(), BigDecimal.valueOf(saved.getQuantityAvailable()),
                 "{\"category\":\"" + saved.getCategory() + "\"}");

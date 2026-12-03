@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "donations")
 @Getter
@@ -36,6 +38,11 @@ public class Donation {
     /** Extra details typed by the user: house number, floor, landmark. */
     @Size(max = 300)
     private String addressNote;
+
+    /** When it was offered, and how much was offered at the start (quantityAvailable goes down as stock is reserved). Empty on older rows. */
+    private Instant createdAt;
+
+    private Integer quantityOffered;
 
     /** Optimistic locking: two coordinators reserving the same stock at once -> one gets an exception. */
     @Version

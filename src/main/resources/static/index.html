@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hearthlight: help is closer than you think</title>
 <meta name="description" content="Hearthlight connects people who need food, water, medicine or shelter with neighbours who are ready to give.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z' fill='%23E0566A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
@@ -133,11 +134,11 @@
 
 <script src="auth.js"></script>
 <script>
-  // If you are already signed in, take people straight to the map.
-  if (Auth.token && Auth.user) {
+  // If you are already signed in, the button goes straight to your own page.
+  if (Auth.signedIn) {
     const b = document.getElementById('navBtn');
-    b.textContent = 'Open the map';
-    b.href = 'app.html';
+    b.textContent = HOME_LABEL[Auth.user.role];
+    b.href = Auth.home(Auth.user.role);
   }
 </script>
 </body>

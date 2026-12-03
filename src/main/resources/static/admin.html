@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinator: Hearthlight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z' fill='%23E0566A'/%3E%3C/svg%3E">
+<script src="auth.js"></script>
+<script>Auth.require('COORDINATOR');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-select>
+<header class="bar">
+  <a class="brand" href="index.html">
+    <svg width="26" height="26" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>
+    Hearthlight
+  </a>
+  <div id="stats" role="group" aria-label="Summary"></div>
+  <div class="who"><span id="whoName"></span><span class="role-chip" id="whoRole"></span><button class="btn quiet" id="mapToggle" aria-controls="mapwrap" aria-expanded="true" onclick="setMapHidden(!document.querySelector('main').classList.contains('nomap'))">Hide map</button>
+  <button class="btn quiet" onclick="Auth.logout()">Sign out</button></div>
+</header>
+<main>
+<aside>
+  <div class="tabs" role="tablist" aria-label="Coordinator sections">
+    <button role="tab" id="tabBtn-requests" data-tab="requests" aria-selected="true" aria-controls="tab-requests" onclick="show('requests')">Requests</button>
+    <button role="tab" id="tabBtn-donations" data-tab="donations" aria-selected="false" aria-controls="tab-donations" tabindex="-1" onclick="show('donations')">Donations</button>
+    <button role="tab" id="tabBtn-ledger" data-tab="ledger" aria-selected="false" aria-controls="tab-ledger" tabindex="-1" onclick="show('ledger')">Ledger</button>
+  </div>
+
+  <section class="panel" id="tab-requests" role="tabpanel" aria-labelledby="tabBtn-requests">
+    <h2 class="panel-title">Waiting for a match</h2>
+    <p class="hint">Verified requests, most urgent and longest-waiting first.</p>
+    <div id="queue"><div class="empty">Loading...</div></div>
+    <h2 class="panel-title">Best matches</h2>
+    <p class="hint">Nearest donations with stock for the selected request.</p>
+    <div id="matches"></div>
+    <h2 class="panel-title">Other requests</h2>
+    <div id="others"><div class="empty">Loading...</div></div>
+  </section>
+
+  <section class="panel" id="tab-donations" role="tabpanel" aria-labelledby="tabBtn-donations" hidden>
+    <h2 class="panel-title">Donations on offer</h2>
+    <p class="hint">Everything donors have offered, newest first.</p>
+    <div id="dons"><div class="empty">Loading...</div></div>
+  </section>
+
+  <section class="panel" id="tab-ledger" role="tabpanel" aria-labelledby="tabBtn-ledger" hidden>
+    <h2 class="panel-title">Open record</h2>
+    <p class="hint">Every change is written here. Each entry stores the fingerprint of the one before it, so edits to old entries can be detected.</p>
+    <div class="row"><button class="btn primary" onclick="verifyLedger()">Verify ledger integrity</button></div>
+    <div id="verify" role="status"></div>
+    <h2 class="panel-title">Latest entries</h2>
+    <div id="ledger"></div>
+  </section>
+</aside>
+<div id="mapwrap">
+  <div id="map"></div>
+  <div class="maplegend">
+    <div><span class="dot" style="background:#E0566A"></span>Aid request (bigger = more urgent)</div>
+    <div><span class="dot" style="background:#245E53"></span>Donation</div>
+    <div><span class="dot" style="background:transparent;border:3px solid #F2A93B"></span>Selected request</div>
+  </div>
+</div>
+</main>
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <div><h2 id="sheetTitle"></h2><div class="meta" id="sheetSub"></div></div>
+    <button class="btn quiet" onclick="sheetEl.close()">Close</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="shared.js"></script>
+<script src="detail.js"></script>
+<script>
+initTabs(['requests', 'donations', 'ledger']);
+showWho();
+
+/** Hide the map to use the whole width for the lists. The choice is remembered on this device. */
+function setMapHidden(hide) {
+  document.querySelector('main').classList.toggle('nomap', hide);
+  $('mapToggle').textContent = hide ? 'Show map' : 'Hide map';
+  $('mapToggle').setAttribute('aria-expanded', String(!hide));
+  try { localStorage.setItem('hearthlight_map_hidden', hide ? '1' : '0'); } catch (e) { /* not remembered, that is fine */ }
+  if (!hide) setTimeout(() => map.invalidateSize(), 50);
+}
+try { if (localStorage.getItem('hearthlight_map_hidden') === '1') setMapHidden(true); } catch (e) { }
+
+function onTab(name) { if (name === 'ledger') loadLedger(); }
+
+async function assign(reqId, donId) {
+  await post(`/api/requests/${reqId}/assign?donationId=${donId}`);
+  toast('Assigned. Stock reserved and recorded in the ledger.');
+  refresh();
+}
+
+async function loadMatches() {
+  const box = $('matches');
+  const r = state.reqs.find(x => x.id === selectedId);
+  if (!r) { box.innerHTML = '<div class="empty">Select a request to see its best donations.</div>'; return; }
+  if (r.status !== 'VERIFIED') { box.innerHTML = `<div class="empty">Request #${r.id} is ${cap(r.status).toLowerCase()}. Matches are shown for verified requests.</div>`; return; }
+  const list = await api(`/api/requests/${r.id}/matches`);
+  box.innerHTML = list.length ? list.map(c => `<article class="card plain">
+      <div class="top"><b>Donation #${c.donation.id}</b><span class="qty">${esc(cap(c.donation.category))}, stock ${c.donation.quantityAvailable}</span>
+      <span class="badge brand">${Math.round(c.score * 100)}% match</span></div>
+      <div class="meta">${c.distanceKm.toFixed(1)} km from the request</div>
+      ${addressHtml(c.donation)}
+      <div class="row"><button class="btn next" onclick="assign(${r.id},${c.donation.id})">Assign to request #${r.id}</button>
+      <button class="btn quiet" onclick="openDetail('donation',${c.donation.id})">Details</button></div></article>`).join('')
+    : '<div class="empty">No donation of this category within range.</div>';
+}
+
+async function loadLedger() {
+  const all = await api('/api/ledger');
+  $('ledger').innerHTML = all.slice(-12).reverse().map(e => `<article class="card plain mono">
+    <b>#${e.id} ${esc(cap(e.type))}</b><br>ref ${e.refId}, amount ${e.amount}<br>hash ${esc(e.hash.slice(0, 16))}... prev ${esc(e.prevHash.slice(0, 8))}...</article>`).join('')
+    || '<div class="empty">No entries yet.</div>';
+}
+
+async function verifyLedger() {
+  const v = await api('/api/ledger/verify');
+  $('verify').innerHTML = v.valid
+    ? `<span class="verify-ok">Ledger OK.</span> ${v.checked} entries checked, chain unbroken.`
+    : `<span class="verify-bad">Ledger broken</span> at entry #${v.brokenAtId}.`;
+}
+
+async function refresh() {
+  const [reqs, dons, queue] = await Promise.all([api('/api/requests'), api('/api/donations'), api('/api/requests/queue')]);
+  state = { reqs, dons, queue };
+  const open = reqs.filter(r => !FINISHED.includes(r.status));
+  renderStats([['Open requests', open.length], ['Waiting for a match', queue.length],
+    ['Delivered', reqs.filter(r => r.status === 'DELIVERED').length],
+    ['Donation stock', dons.reduce((n, d) => n + d.quantityAvailable, 0)]]);
+  drawMarkers(reqs, dons);
+
+  const queued = new Set(queue.map(r => r.id));
+  $('queue').innerHTML = queue.map(card).join('') || '<div class="empty">No verified requests waiting.</div>';
+  $('others').innerHTML = reqs.filter(r => !queued.has(r.id)).sort((a, b) => b.id - a.id).map(card).join('') || '<div class="empty">None.</div>';
+  $('dons').innerHTML = dons.slice().sort((a, b) => b.id - a.id).map(donationCard).join('') || '<div class="empty">No donations yet.</div>';
+  await loadMatches();
+  if (tab === 'ledger') loadLedger();
+}
+
+refresh().catch(() => { /* api() has already told the person what went wrong */ });
+</script>
+</body>
+</html>

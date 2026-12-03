@@ -32,6 +32,24 @@ Keep the same JWT_SECRET each time. If it changes, everyone is simply signed out
 The coordinator account is created from ADMIN_EMAIL / ADMIN_PASSWORD the first time the app starts (an existing account is never changed).
 Local PostgreSQL with Docker also works: `docker compose up -d`, then the same last line.
 
+## Pages
+Each role has its own page, and signing in sends you to the right one. A page that is not yours sends you back to yours.
+- `index.html`: public home page
+- `login.html`: sign in or create an account
+- `admin.html`: coordinator dashboard (verify requests, match and assign donations, deliveries, donations list, ledger). The map can be hidden to use the full width. **Details** on any request or donation opens a panel with the person's name, phone and email, the address, warning signs and contact checks. Every value there has a Copy button, plus **Copy all details**, so you can carry on outside the website.
+- `request.html`: for people who need help (their own requests, and a form to ask for help)
+- `donate.html`: for donors (their own donations, and a form to offer something)
+- `shared.js`, `detail.js` (admin only), `app.css`, `auth.js`: code and styles used by the pages above
+
+The pages only hide what a role cannot use. The real rules are enforced by the server (see `SecurityConfig`).
+
+## Phone numbers and contact checks
+- Donors and requesters can give a phone number when they sign up. Only coordinators can see it (it is never in the normal lists, and people never see each other's numbers).
+- It is **not required and not checked** while you build and test. At the end of the project, set `app.require-phone=true` (or the environment variable `APP_REQUIRE_PHONE=true`) to make it required. Format checks and SMS verification are not built yet.
+- In the details panel a coordinator records the result of calling someone (confirmed, no answer, looks suspicious, or a note). Pressing **Verify** on a request with no confirmed check, or with a "suspicious" check as the newest one, asks for confirmation first. It is a warning, not a block.
+- "Worth knowing" shows plain facts: account age, how many requests the person made and how they ended, and whether another account uses the same phone number.
+- Donations now remember when they were offered and the quantity offered. Assignments are recorded, so a donation shows which requests it went to (assignments made before this update are only in the ledger).
+
 ## Accounts and roles
 Open http://localhost:8080 for the home page. Sign in or create an account at /login.html.
 - Requester ("I need help"): adds requests, sees and can cancel only their own.
@@ -53,6 +71,8 @@ Local H2 demo (no setup): coordinator@relief.local / Coordinator123!  (demo only
     POST /api/requests/{id}/assign?donationId=1
     GET  /api/donations                      POST /api/donations
     GET  /api/ledger                         GET  /api/ledger/verify
+    GET  /api/admin/requests/{id}            GET  /api/admin/donations/{id}      (coordinator only: contact details)
+    POST /api/admin/requests/{id}/notes      POST /api/admin/donations/{id}/notes
     POST /api/auth/register                  POST /api/auth/login
     All other /api calls need the login token (Authorization: Bearer ...)
 
@@ -61,6 +81,7 @@ Local H2 demo (no setup): coordinator@relief.local / Coordinator123!  (demo only
 - donation : Donation entity (optimistic locking with @Version), service, controller
 - matching : priority (which request first), score (which donation fits), allocation (reserve + ledger)
 - ledger   : append-only, hash-chained audit log + verify
+- admin    : coordinator-only details (contact info, warning signs) and contact notes
 - config   : demo data seeder
 - common   : Haversine distance
 

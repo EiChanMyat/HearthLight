@@ -23,6 +23,7 @@ public class AllocationService {
     private final MatchingService matching;
     private final AidRequestService requestService;
     private final LedgerService ledger;
+    private final AllocationRepository allocations;
 
     @Transactional
     public AidRequest allocate(Long requestId, Long donationId) {
@@ -41,6 +42,11 @@ public class AllocationService {
             throw new IllegalStateException("Donation has no stock left");
         }
         matching.reserve(donationId, qty);
+        Allocation a = new Allocation();
+        a.setRequestId(requestId);
+        a.setDonationId(donationId);
+        a.setQuantity(qty);
+        allocations.save(a);
         ledger.append("ALLOCATION", requestId, BigDecimal.valueOf(qty),
                 "{\"donationId\":" + donationId + ",\"quantity\":" + qty + "}");
         return requestService.changeStatus(requestId, RequestStatus.MATCHED);

@@ -71,6 +71,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/donations").hasAnyRole("DONOR", "COORDINATOR")
                         .requestMatchers(HttpMethod.POST, "/api/requests/*/assign").hasRole("COORDINATOR")
                         .requestMatchers(HttpMethod.GET, "/api/requests/queue", "/api/requests/*/matches").hasRole("COORDINATOR")
+                        .requestMatchers("/api/admin/**").hasRole("COORDINATOR") // contact details live here
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the web pages themselves are public; the data is not
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roleConverter())));

@@ -24,7 +24,7 @@ public class TokenService {
     public String issue(AppUser user) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("relief-platform")
+                .issuer("hearthlight")
                 .subject(user.getEmail())
                 .issuedAt(now)
                 .expiresAt(now.plus(hours, ChronoUnit.HOURS))
