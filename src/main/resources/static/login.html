@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in: Hearthlight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z' fill='%23E0566A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
@@ -48,8 +49,9 @@
       <input id="r-name" type="text" autocomplete="name" maxlength="100" required>
       <label for="r-email">Email</label>
       <input id="r-email" type="email" autocomplete="email" maxlength="200" required>
-      <label for="r-phone">Phone <span class="opt">(optional)</span></label>
-      <input id="r-phone" type="tel" autocomplete="tel" maxlength="30">
+      <label for="r-phone">Phone number</label>
+      <input id="r-phone" type="tel" autocomplete="tel" maxlength="30" aria-describedby="r-phone-hint">
+      <div class="hint" id="r-phone-hint">A coordinator may call you to confirm your request or donation.</div>
       <label for="r-pass">Password</label>
       <input id="r-pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="r-hint">
       <div class="hint" id="r-hint">At least 8 characters.</div>
@@ -65,7 +67,7 @@
 <script src="auth.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-if (Auth.token && Auth.user) location.replace('app.html');
+if (Auth.signedIn) location.replace(Auth.home(Auth.user.role));
 
 function setMode(m) {
   const reg = m === 'register';
@@ -105,8 +107,9 @@ async function send(url, body, button) {
       showMsg(res.status === 400 ? 'Please check your details and try again.' : (text || 'Something went wrong. Please try again.'));
       return;
     }
-    Auth.save(JSON.parse(text));
-    location.replace('app.html');
+    const account = JSON.parse(text);
+    Auth.save(account);
+    location.replace(Auth.home(account.role) || 'index.html'); // each role has its own page
   } catch (e) {
     showMsg('We could not reach the server. Check your connection and try again.');
   } finally {

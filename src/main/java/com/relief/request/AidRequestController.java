@@ -1,7 +1,7 @@
 package com.relief.request;
 
 import com.relief.auth.CurrentUser;
-import com.relief.matching.AllocationService;
+import com.relief.inventory.InventoryService;
 import com.relief.matching.MatchingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.NoSuchElementException;
 public class AidRequestController {
     private final AidRequestService service;
     private final MatchingService matching;
-    private final AllocationService allocation;
+    private final InventoryService inventory;
 
     @GetMapping
     public List<AidRequest> list(@AuthenticationPrincipal Jwt jwt) {
@@ -43,25 +43,21 @@ public class AidRequestController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a coordinator can do that. You can cancel your own requests.");
             }
         }
-        return service.changeStatus(id, to);
+        synchronized (inventory) { // stock changes one at a time
+            AidRequest changed = service.changeStatus(id, to);
+            if (to == RequestStatus.CANCELLED || to == RequestStatus.VERIFIED) {
+                // Cancelled, or sent back from MATCHED to VERIFIED: anything already sent goes back into stock.
+                inventory.returnStock(id);
+                return service.get(id);
+            }
+            return changed;
+        }
     }
 
     /** Verified requests, most urgent / longest-waiting first. */
     @GetMapping("/queue")
     public List<AidRequest> queue() {
         return matching.priorityQueue();
-    }
-
-    /** Best donations for one request, highest score first. */
-    @GetMapping("/{id}/matches")
-    public List<MatchingService.Candidate> matches(@PathVariable Long id) {
-        return matching.rank(id);
-    }
-
-    /** Reserve stock from a donation for this request and mark it MATCHED. */
-    @PostMapping("/{id}/assign")
-    public AidRequest assign(@PathVariable Long id, @RequestParam Long donationId) {
-        return allocation.allocate(id, donationId);
     }
 
     @ExceptionHandler(IllegalStateException.class)

@@ -19,11 +19,14 @@ public class AidRequestService {
     @Transactional
     public AidRequest create(AidRequest r) {
         r.setId(null);
+        r.setQuantitySent(0); // never trust this from the browser
+        if (r.getSituation() == null) r.setSituation(Situation.OTHER);
         r.setStatus(RequestStatus.SUBMITTED);
         r.setCreatedAt(Instant.now());
         AidRequest saved = repo.save(r);
         ledger.append("REQUEST_CREATED", saved.getId(), BigDecimal.ZERO,
-                "{\"category\":\"" + saved.getCategory() + "\",\"quantity\":" + saved.getQuantity() + "}");
+                "{\"category\":\"" + saved.getCategory() + "\",\"quantity\":" + saved.getQuantity()
+                        + ",\"situation\":\"" + saved.getSituation() + "\",\"peopleAffected\":" + saved.getPeopleAffected() + "}");
         return saved;
     }
 

@@ -1,6 +1,5 @@
 package com.relief.matching;
 
-import com.relief.donation.Donation;
 import com.relief.request.AidRequest;
 import com.relief.request.Category;
 import org.junit.jupiter.api.Test;
@@ -8,11 +7,12 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MatchingServiceTest {
-    private final MatchingProperties props = new MatchingProperties(0.7, 0.3, 0.6, 0.4, 50, 72);
-    private final MatchingService service = new MatchingService(null, null, props); // pure scoring needs no repos
+    private final MatchingProperties props = new MatchingProperties(0.55, 0.25, 72, 0.20, 50);
+    private final MatchingService service = new MatchingService(null, props); // pure scoring needs no repository
 
     private AidRequest request(int urgency, Instant createdAt) {
         AidRequest r = new AidRequest();
@@ -25,33 +25,38 @@ class MatchingServiceTest {
         return r;
     }
 
-    private Donation donation(double lat, double lng, int qty) {
-        Donation d = new Donation();
-        d.setCategory(Category.FOOD);
-        d.setQuantityAvailable(qty);
-        d.setLat(lat);
-        d.setLng(lng);
-        return d;
-    }
-
-    @Test
-    void closerDonationScoresHigher() {
-        AidRequest r = request(3, Instant.now());
-        Donation near = donation(16.81, 96.16, 10);
-        Donation far = donation(17.20, 96.50, 10);
-        assertTrue(service.score(r, near) > service.score(r, far));
-    }
-
-    @Test
-    void largerStockScoresHigherAtSameDistance() {
-        AidRequest r = request(3, Instant.now());
-        assertTrue(service.score(r, donation(16.81, 96.16, 10)) > service.score(r, donation(16.81, 96.16, 2)));
-    }
-
     @Test
     void moreUrgentRequestHasHigherPriority() {
         Instant now = Instant.now();
         assertTrue(service.priority(request(5, now), now) > service.priority(request(2, now), now));
+    }
+
+    @Test
+    void moreAffectedPeopleRankHigherAtSameUrgency() {
+        Instant now = Instant.now();
+        AidRequest big = request(3, now);
+        big.setPeopleAffected(12);
+        AidRequest small = request(3, now);
+        small.setPeopleAffected(2);
+        assertTrue(service.priority(big, now) > service.priority(small, now));
+    }
+
+    @Test
+    void singlePersonAddsNoPeopleBoost() {
+        Instant now = Instant.now();
+        AidRequest one = request(3, now);
+        one.setPeopleAffected(1);
+        assertEquals(0.55 * 0.6, service.priority(one, now), 1e-9);
+    }
+
+    @Test
+    void criticalRequestStillBeatsLargeButLessUrgentOne() {
+        Instant now = Instant.now();
+        AidRequest critical = request(5, now);
+        critical.setPeopleAffected(1);
+        AidRequest crowd = request(3, now);
+        crowd.setPeopleAffected(500); // capped, so it cannot grow without limit
+        assertTrue(service.priority(critical, now) > service.priority(crowd, now));
     }
 
     @Test

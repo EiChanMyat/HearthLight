@@ -67,10 +67,12 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/stats").permitAll() // counts only, for the home page
                         .requestMatchers(HttpMethod.POST, "/api/requests").hasAnyRole("REQUESTER", "COORDINATOR")
                         .requestMatchers(HttpMethod.POST, "/api/donations").hasAnyRole("DONOR", "COORDINATOR")
-                        .requestMatchers(HttpMethod.POST, "/api/requests/*/assign").hasRole("COORDINATOR")
-                        .requestMatchers(HttpMethod.GET, "/api/requests/queue", "/api/requests/*/matches").hasRole("COORDINATOR")
+                        .requestMatchers(HttpMethod.GET, "/api/requests/queue").hasRole("COORDINATOR")
+                        .requestMatchers("/api/admin/**").hasRole("COORDINATOR") // contact details live here
+                        .requestMatchers("/api/chat/**").hasAnyRole("DONOR", "REQUESTER") // coordinators use /api/admin/chat
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the web pages themselves are public; the data is not
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roleConverter())));

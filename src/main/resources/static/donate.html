@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My donations: Hearthlight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z' fill='%23E0566A'/%3E%3C/svg%3E">
+<script src="auth.js"></script>
+<script>Auth.require('DONOR');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+  <a class="brand" href="index.html"><svg width="26" height="26" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>Hearthlight</a>
+  <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Donor sections">
+    <button role="tab" id="tabBtn-list" data-tab="list" aria-selected="true" aria-controls="tab-list" onclick="show('list')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>My donations</span></button>
+    <button role="tab" id="tabBtn-new" data-tab="new" aria-selected="false" aria-controls="tab-new" tabindex="-1" onclick="show('new')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Offer a donation</span></button>
+    <button role="tab" id="tabBtn-chat" data-tab="chat" aria-selected="false" aria-controls="tab-chat" tabindex="-1" onclick="show('chat')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Messages</span><span class="nav-badge" id="chatBadge" hidden></span></button>
+  </nav>
+  <div class="side-label">Summary</div>
+  <div id="stats" role="group" aria-label="Summary"></div>
+  <div class="side-foot">
+    <div class="who"><span class="avatar" id="whoInitial" aria-hidden="true"></span><span class="who-text"><span id="whoName"></span><span class="role-chip" id="whoRole"></span></span></div>
+    <button class="btn quiet" onclick="Auth.logout()">Sign out</button>
+  </div>
+</aside>
+<main class="content page-scroll">
+<div class="page">
+  <section class="panel" id="tab-list" role="tabpanel" aria-labelledby="tabBtn-list">
+    <h2 class="panel-title">Your donations</h2>
+    <p class="hint">A coordinator confirms when your donation arrives. After that it joins our shared stock and is sent to verified requests, and every step is written in the open record.</p>
+    <div id="mine"><div class="empty">Loading...</div></div>
+  </section>
+
+  <section class="panel" id="tab-new" role="tabpanel" aria-labelledby="tabBtn-new" hidden>
+    <h2 class="panel-title">Offer a donation</h2>
+    <p class="hint">Tell us what you can give and where helpers can collect it.</p>
+    <div class="formgrid"><div class="formcol">
+    <div class="grid2">
+      <div class="field">
+        <label for="cat">What can you give?</label>
+        <select id="cat"><option value="FOOD">Food</option><option value="WATER">Water</option><option value="MEDICINE">Medicine</option><option value="SHELTER">Shelter</option><option value="CLOTHING">Clothing</option></select>
+      </div>
+      <div class="field">
+        <label for="qty">How many?</label>
+        <input id="qty" type="number" min="1" value="20" inputmode="numeric">
+      </div>
+    </div>
+
+    </div>
+    <div class="formcol">
+    <h2 class="panel-title">Where can helpers collect the items?</h2>
+    <button class="btn primary" onclick="useMyLocation()">Use my location</button>
+    <div class="field">
+      <label for="search">Or search for an address or place</label>
+      <div class="inline">
+        <input id="search" placeholder="e.g. Hledan Junction, Yangon" onkeydown="if(event.key==='Enter')searchAddress()">
+        <button class="btn" onclick="searchAddress()">Search</button>
+      </div>
+    </div>
+    <div id="results" aria-live="polite"></div>
+    <div class="mapbox"><div id="map"></div></div>
+    <p class="hint" style="margin-top:10px">Tap or click the map to place the pin. <b id="coords">No location chosen yet.</b></p>
+    <input type="hidden" id="lat"><input type="hidden" id="lng">
+
+    <div class="field">
+      <div class="langrow">
+        <label for="addrAuto">Detected address</label>
+        <select id="lang" aria-label="Address language" onchange="reverseGeocode()"><option value="en">English</option><option value="my">Burmese</option></select>
+      </div>
+      <input id="addrAuto" maxlength="300" placeholder="Filled in when you choose a location (you can edit it)">
+    </div>
+    <div class="field">
+      <label for="addrNote">Additional pickup details</label>
+      <input id="addrNote" maxlength="300" placeholder="House number, floor, nearby landmark">
+    </div>
+    <button class="btn primary wide" onclick="submitDonation(this)">Add donation</button>
+  </div></div>
+  </section>
+
+  <section class="panel" id="tab-chat" role="tabpanel" aria-labelledby="tabBtn-chat" hidden>
+    <h2 class="panel-title">Chat with a coordinator</h2>
+    <p class="hint">Ask a question or share an update. Only the coordinators can read this chat, and they will reply here.</p>
+    <div class="chat">
+      <div class="chat-log" id="chatLog" aria-live="polite" tabindex="0"></div>
+      <div class="chat-form">
+        <label class="sr" for="chatText">Your message</label>
+        <textarea id="chatText" rows="1" maxlength="1000" placeholder="Write a message..."></textarea>
+        <button class="btn primary" id="chatSend" onclick="chatSend(this)">Send</button>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+<dialog id="thanks" class="thanks" aria-labelledby="thanksTitle">
+  <div class="thanks-body">
+    <svg width="64" height="64" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>
+    <h2 id="thanksTitle">Thank you for giving</h2>
+    <p>Thank you for your donation and for helping people in need. Hearthlight will make sure your kindness reaches the people who need it. A coordinator confirms every gift when it arrives, and every step is written in our open record.</p>
+    <button class="btn primary" autofocus onclick="document.getElementById('thanks').close()">See my donations</button>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="shared.js"></script>
+<script src="chat.js"></script>
+<script>
+initTabs(['list', 'new', 'chat']);
+function onTab(name) { chatTab(name); }
+showWho();
+
+async function submitDonation(btn) {
+  const body = place();
+  if (!body) return;
+  body.quantityAvailable = +$('qty').value;
+  await withBusy(btn, () => post('/api/donations', body));
+  $('addrNote').value = '';
+  show('list'); // show the new donation in the list
+  refresh();
+  $('thanks').showModal();
+  confetti();
+}
+
+async function refresh() {
+  const dons = await api('/api/donations'); // the server only returns this person's own donations
+  state = { reqs: [], queue: [], dons };
+  renderStats([['Your donations', dons.length], ['Items offered', dons.reduce((n, d) => n + d.quantityAvailable, 0)]]);
+  $('mine').innerHTML = dons.slice().sort((a, b) => b.id - a.id).map(donationCard).join('')
+    || `<div class="empty">You have not offered anything yet.<br><button class="btn primary" onclick="show('new')">Offer a donation</button></div>`;
+}
+
+refresh().catch(() => { /* api() has already told the person what went wrong */ });
+</script>
+</body>
+</html>

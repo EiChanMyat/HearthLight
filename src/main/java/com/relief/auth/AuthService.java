@@ -1,6 +1,7 @@
 package com.relief.auth;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,11 +17,19 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final TokenService tokens;
 
+    /** Off while building and testing. Switch on with app.require-phone=true when the project is finished. */
+    @Value("${app.require-phone:false}")
+    private boolean requirePhone;
+
     @Transactional
     public AuthResponse register(RegisterRequest req) {
         if (req.role() == Role.COORDINATOR) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Coordinator accounts are created by an administrator.");
+        }
+        if (requirePhone && (req.phone() == null || req.phone().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Please add a phone number so a coordinator can reach you.");
         }
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         if (users.existsByEmailIgnoreCase(email)) {

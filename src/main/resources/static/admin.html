@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinator: Hearthlight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z' fill='%23E0566A'/%3E%3C/svg%3E">
+<script src="auth.js"></script>
+<script>Auth.require('COORDINATOR');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-select>
+<div class="shell">
+<aside class="side">
+  <a class="brand" href="index.html"><svg width="26" height="26" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 12 C-20 -3 -14 -20 0 -10 C14 -20 20 -3 0 12Z" fill="#E0566A"/></svg>Hearthlight</a>
+  <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Coordinator sections">
+    <button role="tab" id="tabBtn-requests" data-tab="requests" aria-selected="true" aria-controls="tab-requests" onclick="show('requests')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span>Requests</span></button>
+    <button role="tab" id="tabBtn-donations" data-tab="donations" aria-selected="false" aria-controls="tab-donations" tabindex="-1" onclick="show('donations')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span>Donations</span></button>
+    <button role="tab" id="tabBtn-inventory" data-tab="inventory" aria-selected="false" aria-controls="tab-inventory" tabindex="-1" onclick="show('inventory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventory</span></button>
+    <button role="tab" id="tabBtn-ledger" data-tab="ledger" aria-selected="false" aria-controls="tab-ledger" tabindex="-1" onclick="show('ledger')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h8"/></svg><span>Ledger</span></button>
+    <button role="tab" id="tabBtn-chat" data-tab="chat" aria-selected="false" aria-controls="tab-chat" tabindex="-1" onclick="show('chat')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Messages</span><span class="nav-badge" id="chatBadge" hidden></span></button>
+  </nav>
+  <div class="side-label">View</div>
+  <button class="btn quiet" id="mapToggle" aria-controls="mapwrap" aria-expanded="true" onclick="setMapHidden(!document.querySelector('main').classList.contains('nomap'))">Hide map</button>
+  <div class="side-label">Summary</div>
+  <div id="stats" role="group" aria-label="Summary"></div>
+  <div class="side-foot">
+    <div class="who"><span class="avatar" id="whoInitial" aria-hidden="true"></span><span class="who-text"><span id="whoName"></span><span class="role-chip" id="whoRole"></span></span></div>
+    <button class="btn quiet" onclick="Auth.logout()">Sign out</button>
+  </div>
+</aside>
+<main class="content split">
+<div class="lists">
+  <section class="panel" id="tab-requests" role="tabpanel" aria-labelledby="tabBtn-requests">
+    <div class="field">
+      <label for="sitFilter">Show requests for</label>
+      <select id="sitFilter" onchange="sitFilter=this.value;refresh()"></select>
+    </div>
+    <h2 class="panel-title">Waiting for aid</h2>
+    <p class="hint">Verified requests, most urgent and longest-waiting first. Press Send aid to take items out of stock.</p>
+    <div id="queue"><div class="empty">Loading...</div></div>
+    <h2 class="panel-title">Other requests</h2>
+    <div id="others"><div class="empty">Loading...</div></div>
+  </section>
+
+  <section class="panel" id="tab-donations" role="tabpanel" aria-labelledby="tabBtn-donations" hidden>
+    <h2 class="panel-title">Donations on offer</h2>
+    <p class="hint">Everything donors have offered, newest first. Press Confirm arrival when the goods reach you. Only then do they count as stock.</p>
+    <div id="dons"><div class="empty">Loading...</div></div>
+  </section>
+
+  <section class="panel" id="tab-inventory" role="tabpanel" aria-labelledby="tabBtn-inventory" hidden>
+    <h2 class="panel-title">Stock on hand</h2>
+    <p class="hint">Donations that have arrived, minus aid already sent. Stock is shared by category, and it is worked out from the records, never typed in.</p>
+    <div id="invCheck" role="status"></div>
+    <div id="stockRows"><div class="empty">Loading...</div></div>
+    <h2 class="panel-title">Recent stock movements</h2>
+    <div id="moves"></div>
+  </section>
+
+  <section class="panel" id="tab-ledger" role="tabpanel" aria-labelledby="tabBtn-ledger" hidden>
+    <h2 class="panel-title">Open record</h2>
+    <p class="hint">Every change is written here. Each entry stores the fingerprint of the one before it, so edits to old entries can be detected.</p>
+    <div class="row"><button class="btn primary" onclick="verifyLedger()">Verify ledger integrity</button></div>
+    <div id="verify" role="status"></div>
+    <h2 class="panel-title">Latest entries</h2>
+    <div id="ledger"></div>
+  </section>
+
+  <section class="panel" id="tab-chat" role="tabpanel" aria-labelledby="tabBtn-chat" hidden>
+    <h2 class="panel-title">Messages</h2>
+    <p class="hint">Chat with donors and requesters. They can only talk to coordinators, never to each other.</p>
+    <div class="chat-admin">
+      <div class="thread-list" id="threadList" aria-label="Conversations"><div class="empty">Loading...</div></div>
+      <div class="chat">
+        <div class="chat-head" id="chatHead">Pick a conversation</div>
+        <div class="chat-log" id="chatLog" aria-live="polite" tabindex="0"><div class="empty">Choose a donor or requester on the left.</div></div>
+        <div class="chat-form" id="chatForm" hidden>
+          <label class="sr" for="chatText">Your message</label>
+          <textarea id="chatText" rows="1" maxlength="1000" placeholder="Write a message..."></textarea>
+          <button class="btn primary" id="chatSend" onclick="chatSend(this)">Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="mapwrap">
+  <div id="map"></div>
+  <div class="maplegend">
+    <div><span class="dot" style="background:#E0566A"></span>Aid request (bigger = more urgent)</div>
+    <div><span class="dot" style="background:#245E53"></span>Donation</div>
+    <div><span class="dot" style="background:transparent;border:3px solid #F2A93B"></span>Selected request</div>
+  </div>
+</div>
+</main>
+</div>
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <div><h2 id="sheetTitle"></h2><div class="meta" id="sheetSub"></div></div>
+    <button class="btn quiet" onclick="sheetEl.close()">Close</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</dialog>
+<dialog id="askBox" class="ask" aria-labelledby="askTitle">
+  <div class="ask-body">
+    <h2 id="askTitle"></h2>
+    <div class="meta" id="askSub"></div>
+    <div id="askContent"></div>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="shared.js"></script>
+<script src="detail.js"></script>
+<script src="chat.js"></script>
+<script>
+initTabs(['requests', 'donations', 'inventory', 'ledger', 'chat']);
+showWho();
+
+/** Hide the map to use the whole width for the lists. The choice is remembered on this device. */
+function setMapHidden(hide) {
+  document.querySelector('main').classList.toggle('nomap', hide);
+  $('mapToggle').textContent = hide ? 'Show map' : 'Hide map';
+  $('mapToggle').setAttribute('aria-expanded', String(!hide));
+  try { localStorage.setItem('hearthlight_map_hidden', hide ? '1' : '0'); } catch (e) { /* not remembered, that is fine */ }
+  if (!hide) setTimeout(() => map.invalidateSize(), 50);
+}
+try { if (localStorage.getItem('hearthlight_map_hidden') === '1') setMapHidden(true); } catch (e) { }
+
+function onTab(name) {
+  if (name === 'ledger') loadLedger();
+  if (name === 'inventory') loadInventory();
+  document.querySelector('main').classList.toggle('chatmode', name === 'chat'); // chat uses the room the map had
+  chatTab(name);
+}
+
+const askEl = $('askBox');
+const closeAsk = () => askEl.close();
+askEl.addEventListener('click', e => { if (e.target === askEl) askEl.close(); });
+
+/** Send aid: the number box starts at what was requested (or what is in stock if that is less) and can be changed. */
+function sendAid(id) {
+  const r = state.reqs.find(x => x.id === id);
+  if (!r) return;
+  const remaining = r.quantity - (r.quantitySent || 0), stock = stockOf(r.category), max = Math.min(remaining, stock);
+  const name = cap(r.category).toLowerCase();
+  $('askTitle').textContent = `Send aid for request #${id}`;
+  $('askSub').textContent = `${cap(r.category)}: ${r.quantity} requested` + (r.quantitySent ? `, ${r.quantitySent} already sent` : '');
+  $('askContent').innerHTML = max < 1
+    ? `<p>There is no ${esc(name)} in stock yet. Open the Donations tab and confirm the arrival of donated ${esc(name)} first.</p>
+       <div class="row"><button class="btn" onclick="closeAsk()">Close</button></div>`
+    : `<div class="field"><label for="askQty">How many ${esc(name)} to send?</label>
+         <input id="askQty" type="number" min="1" max="${max}" value="${max}" inputmode="numeric"
+           onkeydown="if(event.key==='Enter')document.getElementById('askGo').click()"></div>
+       <p class="hint">In stock: <b>${stock}</b>. This request still needs <b>${remaining}</b>. You can send fewer than requested, because people sometimes ask for more than they need.</p>
+       <label class="checkrow"><input type="checkbox" id="askDone" ${max >= remaining ? 'checked' : ''}>
+         <span>Nothing more is needed for this request. (Leave this off to send the rest in a later shipment.)</span></label>
+       <div class="row"><button class="btn" onclick="closeAsk()">Cancel</button>
+       <button class="btn next" id="askGo" onclick="confirmSend(${id}, this)">Send aid</button></div>`;
+  askEl.showModal();
+  const q = $('askQty'); if (q) { q.focus(); q.select(); }
+}
+
+async function confirmSend(id, btn) {
+  const q = Math.round(+$('askQty').value);
+  if (!(q >= 1)) return toast('Enter how many to send (at least 1).');
+  await withBusy(btn, () => post(`/api/admin/requests/${id}/send`, { quantity: q, complete: $('askDone').checked }));
+  askEl.close();
+  toast(`Sent ${q} for request #${id}. Stock updated and recorded in the ledger.`);
+  await refresh();
+  if (typeof afterAct === 'function') afterAct(id);
+}
+
+/** Confirm arrival: starts at what the donor offered, and can be changed to what really arrived. */
+function receiveDonation(id) {
+  const d = state.dons.find(x => x.id === id);
+  if (!d) return;
+  $('askTitle').textContent = `Donation #${id} arrived?`;
+  $('askSub').textContent = `${cap(d.category)}: ${d.quantityAvailable} offered`;
+  $('askContent').innerHTML = `<div class="field"><label for="askQty">How many ${esc(cap(d.category).toLowerCase())} really arrived?</label>
+      <input id="askQty" type="number" min="1" value="${d.quantityAvailable}" inputmode="numeric"
+        onkeydown="if(event.key==='Enter')document.getElementById('askGo').click()"></div>
+    <p class="hint">This adds the items to stock and writes the ledger. If the donor never brought it, choose Not received.</p>
+    <div class="row"><button class="btn danger" onclick="notReceived(${id}, this)">Not received</button>
+    <button class="btn" onclick="closeAsk()">Cancel</button>
+    <button class="btn next" id="askGo" onclick="confirmReceive(${id}, this)">Add to stock</button></div>`;
+  askEl.showModal();
+  $('askQty').focus(); $('askQty').select();
+}
+
+async function confirmReceive(id, btn) {
+  const q = Math.round(+$('askQty').value);
+  if (!(q >= 1)) return toast('Enter how many arrived (at least 1).');
+  await withBusy(btn, () => post(`/api/admin/donations/${id}/receive`, { quantity: q }));
+  askEl.close();
+  toast(`Added ${q} to stock and recorded in the ledger.`);
+  await refresh();
+  if (typeof afterAct === 'function') afterAct(id, 'donation');
+}
+
+async function notReceived(id, btn) {
+  await withBusy(btn, () => post(`/api/admin/donations/${id}/not-received`));
+  askEl.close();
+  toast(`Donation #${id} marked as not received. Nothing was added to stock.`);
+  await refresh();
+  if (typeof afterAct === 'function') afterAct(id, 'donation');
+}
+
+/** Stock per category, a check against the ledger, and the latest movements. */
+async function loadInventory() {
+  const [rows, ledger] = await Promise.all([api('/api/admin/inventory'), api('/api/ledger')]);
+  const IN = ['STOCK_RECEIVED', 'STOCK_RETURNED'], OUT = ['AID_SENT'];
+  const moves = [], fromLedger = {};
+  ledger.forEach(e => {
+    if (!IN.includes(e.type) && !OUT.includes(e.type)) return;
+    let cat; try { cat = JSON.parse(e.payload).category; } catch (x) { return; }
+    const amt = Number(e.amount), sign = IN.includes(e.type) ? 1 : -1;
+    fromLedger[cat] = (fromLedger[cat] || 0) + sign * amt;
+    const what = e.type === 'STOCK_RECEIVED' ? `donation #${e.refId} arrived`
+      : e.type === 'STOCK_RETURNED' ? `returned from request #${e.refId}` : `sent to request #${e.refId}`;
+    moves.push(`<article class="card plain"><div class="top"><b>${sign > 0 ? '+' : '&minus;'}${amt} ${esc(cap(cat))}</b>
+      <span class="qty">${esc(what)}</span></div><div class="meta">${fmtDate(e.createdAt)}</div></article>`);
+  });
+  const agrees = rows.every(r => (fromLedger[r.category] || 0) === r.inStock);
+  $('invCheck').innerHTML = agrees
+    ? '<div class="stock-ok">Stock agrees with the ledger.</div>'
+    : '<div class="stock-warn">Stock and the ledger do not agree. Please check the ledger.</div>';
+  $('stockRows').innerHTML = rows.map(r => `<article class="card plain"><div class="top"><b>${esc(cap(r.category))}</b>
+      <span class="badge ${r.inStock > 0 ? 'don-RECEIVED' : 'don-NOT_RECEIVED'}">In stock ${r.inStock}</span></div>
+      <div class="meta">Received ${r.received} · Sent out ${r.sent}${r.incoming ? ` · ${r.incoming} offered, not arrived yet` : ''}</div></article>`).join('');
+  $('moves').innerHTML = moves.slice(-10).reverse().join('') || '<div class="empty">No stock movements yet.</div>';
+}
+
+async function loadLedger() {
+  const all = await api('/api/ledger');
+  $('ledger').innerHTML = all.slice(-12).reverse().map(e => `<article class="card plain mono">
+    <b>#${e.id} ${esc(cap(e.type))}</b><br>ref ${e.refId}, amount ${e.amount}<br>hash ${esc(e.hash.slice(0, 16))}... prev ${esc(e.prevHash.slice(0, 8))}...</article>`).join('')
+    || '<div class="empty">No entries yet.</div>';
+}
+
+async function verifyLedger() {
+  const v = await api('/api/ledger/verify');
+  $('verify').innerHTML = v.valid
+    ? `<span class="verify-ok">Ledger OK.</span> ${v.checked} entries checked, chain unbroken.`
+    : `<span class="verify-bad">Ledger broken</span> at entry #${v.brokenAtId}.`;
+}
+
+let sitFilter = '';
+const SITUATIONS = ['FLOOD', 'EARTHQUAKE', 'FIRE', 'STORM', 'ONGOING_HARDSHIP', 'OTHER'];
+
+/** Rebuilds the dropdown with a count next to each situation (all requests, any status). */
+function fillSituationFilter(reqs) {
+  const n = s => reqs.filter(r => (r.situation || 'OTHER') === s).length;
+  $('sitFilter').innerHTML = `<option value="">All situations (${reqs.length})</option>`
+    + SITUATIONS.map(s => `<option value="${s}">${cap(s)} (${n(s)})</option>`).join('');
+  $('sitFilter').value = sitFilter;
+}
+
+async function refresh() {
+  const [reqs, dons, queue, stockRows] = await Promise.all([api('/api/requests'), api('/api/donations'), api('/api/requests/queue'), api('/api/admin/inventory')]);
+  const stock = {};
+  stockRows.forEach(r => { stock[r.category] = r.inStock; });
+  state = { reqs, dons, queue, stock };
+  fillSituationFilter(reqs);
+  const keep = r => !sitFilter || (r.situation || 'OTHER') === sitFilter; // filters the lists only; stats and map show everything
+  const open = reqs.filter(r => !FINISHED.includes(r.status));
+  renderStats([['Open requests', open.length], ['Waiting for aid', queue.length],
+    ['Delivered', reqs.filter(r => r.status === 'DELIVERED').length],
+    ['Items in stock', stockRows.reduce((n, r) => n + r.inStock, 0)]]);
+  drawMarkers(reqs, dons);
+
+  const queued = new Set(queue.map(r => r.id));
+  $('queue').innerHTML = queue.filter(keep).map(card).join('') || '<div class="empty">No verified requests waiting.</div>';
+  $('others').innerHTML = reqs.filter(r => !queued.has(r.id) && keep(r)).sort((a, b) => b.id - a.id).map(card).join('') || '<div class="empty">None.</div>';
+  $('dons').innerHTML = dons.slice().sort((a, b) => b.id - a.id).map(donationCard).join('') || '<div class="empty">No donations yet.</div>';
+  if (tab === 'ledger') loadLedger();
+  if (tab === 'inventory') loadInventory();
+}
+
+refresh().catch(() => { /* api() has already told the person what went wrong */ });
+</script>
+</body>
+</html>

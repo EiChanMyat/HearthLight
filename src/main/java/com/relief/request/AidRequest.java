@@ -31,6 +31,19 @@ public class AidRequest {
     @Min(1) @Max(5)
     private int urgency; // 1 (low) to 5 (critical)
 
+    /** How many items have been sent so far (a request can be served in several shipments). */
+    @Column(columnDefinition = "integer default 0 not null")
+    private int quantitySent = 0;
+
+    /** What happened. Older requests created before this field existed have no value (treated as OTHER). */
+    @Enumerated(EnumType.STRING)
+    private Situation situation = Situation.OTHER;
+
+    /** How many people this request is for (a family of 5 = 5). Separate from the quantity of items. */
+    @Min(1) @Max(10000)
+    @Column(columnDefinition = "integer default 1 not null")
+    private int peopleAffected = 1;
+
     private double lat;
     private double lng;
 
