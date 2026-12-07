@@ -10,7 +10,17 @@ const cap = s => s ? s[0] + s.slice(1).toLowerCase().replace(/_/g, ' ') : ''; //
 const URG = ['', '#5B9A6B', '#9AA64A', '#D49A1F', '#E0762E', '#D13B50'];
 const FINISHED = ['DELIVERED', 'CANCELLED', 'REJECTED'];
 const stLabel = s => s === 'MATCHED' ? 'Aid sent' : cap(s); // MATCHED now means: the aid has been taken out of stock
-const DON_LABEL = { OFFERED: 'Offered', RECEIVED: 'Received', NOT_RECEIVED: 'Not received' };
+const DON_LABEL = { OFFERED: 'Offered', CONFIRMED: 'Confirmed', REJECTED: 'Rejected', RECEIVED: 'Received', NOT_RECEIVED: 'Not received' };
+/** What a donor reads on their donation while it moves along. */
+const DON_WAITING = { OFFERED: 'Waiting for a coordinator to check your donation.', CONFIRMED: 'Confirmed. A coordinator will mark it received when it arrives.',
+  REJECTED: 'Not accepted. Message a coordinator if you think this is a mistake.' };
+/** The buttons a coordinator sees for a donation: first check it is real, then confirm the goods arrived. */
+const donationActions = d => {
+  const st = d.status || 'OFFERED';
+  if (st === 'OFFERED') return `<button class="btn next" onclick="confirmDonation(${d.id}, this)">Confirm donation</button><button class="btn danger" onclick="rejectDonation(${d.id}, this)">Reject</button>`;
+  if (st === 'CONFIRMED') return `<button class="btn next" onclick="receiveDonation(${d.id})">Confirm arrival</button>`;
+  return '';
+};
 const DONE_TEXT = { VERIFIED: 'verified', REJECTED: 'rejected', CANCELLED: 'cancelled', IN_TRANSIT: 'on its way', DELIVERED: 'marked delivered' };
 const COUNTRY = 'mm'; // limit address search to this country (ISO code). Use '' to search worldwide.
 
@@ -221,10 +231,10 @@ function card(r) {
 function donationCard(d) {
   const st = d.status || 'OFFERED'; // older rows have no status: they count as offered
   const qty = st === 'RECEIVED' ? (d.quantityReceived ?? d.quantityAvailable) : d.quantityAvailable;
-  const waiting = st === 'OFFERED' && !isCoord ? '<div class="meta">Waiting for a coordinator to confirm it arrived.</div>' : '';
+  const waiting = !isCoord && DON_WAITING[st] ? `<div class="meta">${DON_WAITING[st]}</div>` : '';
   const received = st === 'RECEIVED' && d.quantityReceived != null && d.quantityReceived !== d.quantityAvailable
     ? `<div class="meta">${d.quantityAvailable} offered, ${d.quantityReceived} arrived.</div>` : '';
-  const row = isCoord ? `<div class="row">${st === 'OFFERED' ? `<button class="btn next" onclick="receiveDonation(${d.id})">Confirm arrival</button>` : ''}`
+  const row = isCoord ? `<div class="row">${donationActions(d)}`
     + `<button class="btn quiet" onclick="openDetail('donation',${d.id})">Details</button></div>` : '';
   return `<article class="card plain"><div class="top"><b>Donation #${d.id}</b><span class="qty">${esc(cap(d.category))} &times;${qty}</span>
     <span class="badge don-${st}">${DON_LABEL[st]}</span></div>${waiting}${received}${addressHtml(d)}${row}</article>`;
@@ -260,6 +270,7 @@ async function select(id) {
   selectedId = id;
   const r = state.reqs.find(x => x.id === id);
   if (r) map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 13));
+  if (r && typeof onSelectRequest === 'function') onSelectRequest(r); // the admin page opens the stage this request is in
   show(TABS[0]);
   await refresh();
   if (fromKeyboard) { // the list was redrawn: put keyboard focus back where it was

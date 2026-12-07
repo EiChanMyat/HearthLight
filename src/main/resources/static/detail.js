@@ -98,6 +98,7 @@ function renderDetail() {
     ${kv('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : soft('No phone on file'), 'phone')}
     ${kv('Email', esc(c.email) || soft('Unknown'), 'email')}
     <div class="row"><button class="btn primary" onclick="copyField('all')">Copy all details</button>
+    ${c.userId ? '<button class="btn" onclick="messagePerson()">Message this person</button>' : ''}
     <button class="btn" onclick="showOnMap()">Show on map</button></div>`;
 
   const details = `<h3 class="panel-title">${isReq ? 'The request' : 'The donation'}</h3>
@@ -132,7 +133,7 @@ function renderDetail() {
         <span class="qty">${esc(n.authorName || 'Coordinator')}, ${fmtDate(n.createdAt)}</span></div>${n.note ? `<div class="addr">${esc(n.note)}</div>` : ''}</article>`).join('')
     : '<div class="empty">No contact checks recorded yet.</div>';
   const checks = `<h3 class="panel-title">Contact checks</h3>
-    <p class="hint">After you call, record what happened. Verifying a request with no confirmed check will ask you to confirm first.</p>
+    <p class="hint">After you call, record what happened. Verifying a request or confirming a donation with no confirmed check will ask you first.</p>
     <div id="notes">${notes}</div>
     <div class="field"><label for="noteOutcome">What happened?</label>
       <select id="noteOutcome"><option value="CONFIRMED">Confirmed by phone</option><option value="NO_ANSWER">No answer</option>
@@ -142,7 +143,7 @@ function renderDetail() {
     <div class="row"><button class="btn primary" onclick="saveNote(this)">Save check</button></div>`;
 
   const nextButtons = isReq ? buttons(it, false)
-    : (it.status || 'OFFERED') === 'OFFERED' ? `<button class="btn next" onclick="receiveDonation(${it.id})">Confirm arrival</button>` : '';
+    : donationActions(it);
   const next = nextButtons ? `<h3 class="panel-title">Next step</h3><div class="row">${nextButtons}</div>` : '';
 
   const shipped = isReq
@@ -161,6 +162,15 @@ async function saveNote(btn) {
   await withBusy(btn, () => post(apiPath(kind, id) + '/notes', { outcome: $('noteOutcome').value, note: $('noteText').value.trim() }));
   toast('Contact check saved.');
   await reloadDetail();
+}
+
+/** Closes the panel and opens the chat with the person behind this request or donation. */
+function messagePerson() {
+  const c = current.d.contact;
+  if (!c || !c.userId) return;
+  sheetEl.close();
+  show('chat');
+  chatPick(c.userId);
 }
 
 function showOnMap() {

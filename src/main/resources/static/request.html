@@ -9,7 +9,7 @@
 <script>Auth.require('REQUESTER');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -147,5 +147,6 @@ async function refresh() {
 
 refresh().catch(() => { /* api() has already told the person what went wrong */ });
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>

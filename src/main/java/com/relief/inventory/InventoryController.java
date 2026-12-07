@@ -1,6 +1,7 @@
 package com.relief.inventory;
 
 import com.relief.auth.CurrentUser;
+import com.relief.chat.ChatService;
 import com.relief.donation.Donation;
 import com.relief.request.AidRequest;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class InventoryController {
     private final InventoryService inventory;
+    private final ChatService chat;
 
     public record ReceiveBody(Integer quantity) {}
 
@@ -31,17 +33,39 @@ public class InventoryController {
     // synchronized: the whole call, including the database commit, runs one at a time,
     // so two coordinators cannot send the same last items to two different requests.
 
+    @PostMapping("/donations/{id}/confirm")
+    public Donation confirm(@PathVariable Long id) {
+        synchronized (inventory) {
+            Donation d = inventory.confirm(id);
+            chat.donationConfirmed(d);
+            return d;
+        }
+    }
+
+    @PostMapping("/donations/{id}/reject")
+    public Donation reject(@PathVariable Long id) {
+        synchronized (inventory) {
+            Donation d = inventory.reject(id);
+            chat.donationRejected(d);
+            return d;
+        }
+    }
+
     @PostMapping("/donations/{id}/receive")
     public Donation receive(@PathVariable Long id, @RequestBody(required = false) ReceiveBody body) {
         synchronized (inventory) {
-            return inventory.receive(id, body == null ? null : body.quantity());
+            Donation d = inventory.receive(id, body == null ? null : body.quantity());
+            chat.donationReceived(d);
+            return d;
         }
     }
 
     @PostMapping("/donations/{id}/not-received")
     public Donation notReceived(@PathVariable Long id) {
         synchronized (inventory) {
-            return inventory.markNotReceived(id);
+            Donation d = inventory.markNotReceived(id);
+            chat.donationNotReceived(d);
+            return d;
         }
     }
 
@@ -51,7 +75,9 @@ public class InventoryController {
         synchronized (inventory) {
             Integer quantity = body == null ? null : body.quantity();
             boolean complete = body == null || body.complete() == null || body.complete();
-            return inventory.send(id, quantity, complete, CurrentUser.id(jwt));
+            AidRequest r = inventory.send(id, quantity, complete, CurrentUser.id(jwt));
+            chat.aidSent(r);
+            return r;
         }
     }
 

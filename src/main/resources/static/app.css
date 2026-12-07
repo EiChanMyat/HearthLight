@@ -94,7 +94,7 @@ body[data-select] .card[data-id]:hover{box-shadow:var(--shadow)}
 .badge{font-size:.8rem;font-weight:800;padding:1px 10px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;
   background:color-mix(in srgb,currentColor 10%,transparent)}
 .badge.brand{color:var(--brand)}
-.badge.don-OFFERED{color:var(--st-IN_TRANSIT)}.badge.don-RECEIVED{color:var(--st-DELIVERED)}.badge.don-NOT_RECEIVED{color:var(--st-REJECTED)}
+.badge.don-OFFERED{color:var(--st-IN_TRANSIT)}.badge.don-CONFIRMED{color:var(--st-VERIFIED)}.badge.don-REJECTED{color:var(--st-REJECTED)}.badge.don-RECEIVED{color:var(--st-DELIVERED)}.badge.don-NOT_RECEIVED{color:var(--st-REJECTED)}
 .st-SUBMITTED{color:var(--st-SUBMITTED)}.st-VERIFIED{color:var(--st-VERIFIED)}.st-MATCHED{color:var(--st-MATCHED)}
 .st-IN_TRANSIT{color:var(--st-IN_TRANSIT)}.st-DELIVERED{color:var(--st-DELIVERED)}.st-REJECTED{color:var(--st-REJECTED)}.st-CANCELLED{color:var(--st-CANCELLED)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -256,3 +256,183 @@ dialog.ask #toast,dialog.thanks #toast{left:50%;right:auto;transform:translateX(
 main.chatmode #mapwrap{display:none}
 main.chatmode .lists{width:100%;border-right:0}
 @media(max-width:820px){.chat-admin{grid-template-columns:1fr}.thread-list{max-height:190px}.cmsg{max-width:90%}}
+
+/* dashboard */
+main.chatmode .panel#tab-dashboard{max-width:1280px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:14px}
+.kpi{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi-v{font-family:"Young Serif",Georgia,serif;font-size:1.9rem;line-height:1.15;color:var(--brand)}
+.kpi-l{font-weight:800;margin-top:2px}
+.kpi-n{font-size:.82rem;color:var(--soft);margin-top:2px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-top:14px}
+.chartcard{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;min-width:0}
+.chartcard h3{margin:0 0 12px;font-size:1.05rem;color:var(--brand)}
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hbar{display:grid;grid-template-columns:minmax(84px,128px) 1fr auto;align-items:center;gap:10px;font-size:.92rem}
+.hb-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-track{display:flex;height:14px;background:var(--line);border-radius:999px;overflow:hidden}
+.hb-fill{display:block;height:100%;background:var(--brand)}
+.hb-fill.alt{background:var(--accent)}
+.hb-fill.sent{background:var(--accent)}
+.hb-val{font-weight:800;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.82rem;color:var(--soft)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--brand);margin-right:6px}
+.lg.sent{background:var(--accent)}
+.cols{display:flex;align-items:flex-end;gap:5px;height:170px;padding-top:6px}
+.col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.col-bar{display:block;width:100%;max-width:22px;min-height:2px;border-radius:5px 5px 0 0;background:var(--brand)}
+.col-v{font-size:.75rem;font-weight:800;min-height:1em}
+.col-l{font-size:.72rem;color:var(--soft)}
+.cmsg.auto .bubble{border-style:dashed}
+
+/* Burmese: taller lines so the stacked marks are not squeezed, and a Burmese font ahead of the Latin-only ones */
+html[lang="my"] body{font-family:"Nunito Sans","Noto Sans Myanmar","Myanmar Text",system-ui,sans-serif;line-height:1.75}
+html[lang="my"] .panel-title,html[lang="my"] h2,html[lang="my"] h3,html[lang="my"] .kpi-v,html[lang="my"] .brand{font-family:"Young Serif","Noto Sans Myanmar","Myanmar Text",Georgia,serif;line-height:1.5}
+html[lang="my"] .btn,html[lang="my"] .tabs button,html[lang="my"] .chip,html[lang="my"] .badge{line-height:1.6}
+@media(max-width:520px){.charts{grid-template-columns:1fr}.hbar{grid-template-columns:minmax(70px,100px) 1fr auto}}
+
+/* stage buttons above the request and donation lists */
+.stages{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;margin:-18px -18px 14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.stage{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 8px 4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.stage b{min-width:1.7em;padding:0 7px;border-radius:999px;background:var(--line);font-size:.85rem;line-height:1.55;text-align:center;font-variant-numeric:tabular-nums}
+.stage:hover{border-color:var(--brand)}
+.stage[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.stage[aria-pressed="true"] b{background:color-mix(in srgb,var(--on-brand) 24%,transparent)}
+.stage.zero:not([aria-pressed="true"]){opacity:.62}
+@media(max-width:820px){.stages{flex-wrap:nowrap;overflow-x:auto}.stage{flex:none}}
+.stages + .field{margin-top:6px}
+
+/* =====================================================================================================================
+   Glassmorphism. This block is the whole look: a soft coloured background, and frosted panels floating over it.
+   It only changes colours, blur, borders and rounding, so it can be removed without breaking anything.
+   If the browser cannot blur, or the person asks for less transparency or more contrast, panels become solid (see the end).
+   ===================================================================================================================== */
+:root{
+  --bg:#E6EFE9;
+  --aurora:
+    radial-gradient(900px 620px at 6% 0%, rgba(242,169,59,.42), transparent 62%),
+    radial-gradient(760px 560px at 100% 10%, rgba(224,86,106,.26), transparent 62%),
+    radial-gradient(1000px 740px at 62% 106%, rgba(36,94,83,.42), transparent 62%),
+    radial-gradient(640px 520px at 0% 100%, rgba(124,196,221,.32), transparent 62%),
+    linear-gradient(135deg,#FFF3E6 0%,#E4EFE8 100%);
+  --panel:rgba(255,255,255,.62); --panel-2:rgba(255,255,255,.44);
+  --glass-strong:rgba(255,255,255,.86); --glass-edge:rgba(255,255,255,.85); --glass-hi:rgba(255,255,255,.75);
+  --line:rgba(43,35,32,.14); --field-edge:rgba(43,35,32,.32); --mist:rgba(36,94,83,.14); --soft:#5C4F48;
+  --blur:blur(20px) saturate(170%);
+  --shadow:0 8px 30px rgba(23,72,63,.16);
+  --glass-shadow:0 10px 36px rgba(23,72,63,.15), inset 0 1px 0 var(--glass-hi);
+  --side-bg:linear-gradient(180deg,rgba(23,72,63,.90),rgba(16,52,45,.84));
+  --side-edge:rgba(255,255,255,.26);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0B1411;
+    --aurora:
+      radial-gradient(900px 620px at 6% 0%, rgba(242,169,59,.20), transparent 62%),
+      radial-gradient(760px 560px at 100% 10%, rgba(224,86,106,.20), transparent 62%),
+      radial-gradient(1000px 740px at 62% 106%, rgba(46,120,104,.52), transparent 62%),
+      radial-gradient(640px 520px at 0% 100%, rgba(80,140,190,.24), transparent 62%),
+      linear-gradient(135deg,#0E1A16 0%,#0A1311 100%);
+    --panel:rgba(30,46,41,.55); --panel-2:rgba(40,60,53,.42);
+    --glass-strong:rgba(20,32,28,.84); --glass-edge:rgba(255,255,255,.17); --glass-hi:rgba(255,255,255,.11);
+    --line:rgba(255,255,255,.14); --field-edge:rgba(255,255,255,.36); --mist:rgba(139,213,192,.15); --soft:#B3C0B9;
+    --shadow:0 8px 30px rgba(0,0,0,.45);
+    --glass-shadow:0 10px 36px rgba(0,0,0,.40), inset 0 1px 0 var(--glass-hi);
+    --side-bg:linear-gradient(180deg,rgba(12,24,20,.74),rgba(8,17,14,.66));
+    --side-edge:rgba(255,255,255,.14);
+  }
+}
+body{background-color:var(--bg);background-image:var(--aurora);background-attachment:fixed;background-size:cover}
+
+/* the frame: everything floats a little away from the edges */
+.shell{padding:14px;gap:14px}
+.side{border-radius:26px;border:1px solid var(--side-edge);box-shadow:0 14px 40px rgba(10,40,34,.28), inset 0 1px 0 rgba(255,255,255,.22)}
+.side,.lists,.page .panel,.maplegend,.stages,dialog{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.tabs button[aria-selected="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.content.split{gap:14px}
+.lists{border:1px solid var(--glass-edge);border-radius:26px;box-shadow:var(--glass-shadow);overflow:hidden}
+main.nomap .lists,main.chatmode .lists{border:1px solid var(--glass-edge)}
+#mapwrap{border-radius:26px;overflow:hidden;border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow)}
+.maplegend{border-color:var(--glass-edge);border-radius:16px}
+.stages{border-bottom:1px solid var(--line)}
+
+/* user pages: the whole page content sits on one big pane, so text never floats straight on the colours */
+.page .panel{background:var(--panel);border:1px solid var(--glass-edge);border-radius:26px;box-shadow:var(--glass-shadow);
+  padding:clamp(18px,2.6vw,34px);max-width:1320px}
+
+/* cards, charts, chat: lighter glass on top of the pane */
+.card{background:var(--panel);border-radius:18px;border-top-color:var(--glass-edge);border-right-color:var(--glass-edge);border-bottom-color:var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 16px rgba(23,72,63,.08)}
+.card.plain{border-left-color:var(--glass-edge)}
+.card.sel{background:var(--glass-strong)}
+.kpi,.chartcard{background:var(--panel-2);border:1px solid var(--glass-edge);border-radius:20px;box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 18px rgba(23,72,63,.08)}
+.chat{background:var(--panel-2);border-color:var(--glass-edge);border-radius:22px;box-shadow:inset 0 1px 0 var(--glass-hi)}
+.chat-head,.chat-form{background:var(--panel-2);border-color:var(--line)}
+.chat-log{background:transparent}
+.bubble{background:var(--glass-strong);border-color:var(--glass-edge)}
+.cmsg.me .bubble{box-shadow:0 3px 12px rgba(23,72,63,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+.thread{background:var(--panel-2);border-color:var(--glass-edge);border-radius:16px}
+.thread[aria-current="true"]{background:var(--glass-strong);border-color:var(--brand)}
+.stage{background:var(--panel-2);border-color:var(--field-edge)}
+.stage[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);box-shadow:0 4px 14px rgba(23,72,63,.28),inset 0 1px 0 rgba(255,255,255,.28)}
+.mapbox{border-color:var(--glass-edge);border-radius:18px}
+.seg{background:var(--mist);border-color:var(--glass-edge)}
+.result{background:var(--panel-2);border-color:var(--glass-edge)}
+
+/* buttons and fields: clear glass with a firm edge, so they stay easy to see */
+.btn{background:var(--panel);border-color:var(--field-edge);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.btn:hover{border-color:var(--brand)}
+.btn.primary,.btn.next{box-shadow:0 4px 14px rgba(23,72,63,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.danger{background:var(--panel)}
+.side .btn{background:rgba(255,255,255,.08);border-color:var(--side-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+input,select,textarea{background:rgba(255,255,255,.58);border-color:var(--field-edge);box-shadow:inset 0 1px 3px rgba(43,35,32,.06)}
+@media (prefers-color-scheme:dark){input,select,textarea{background:rgba(255,255,255,.07);box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 24%,transparent)}
+.empty{background:var(--panel-2);border-color:var(--field-edge)}
+
+/* pop-ups: stronger glass over a softly blurred page */
+dialog.sheet{background:var(--glass-strong);border-left:1px solid var(--glass-edge);border-radius:26px 0 0 26px;box-shadow:-12px 0 44px rgba(0,0,0,.28)}
+dialog.ask,dialog.thanks{background:var(--glass-strong);border:1px solid var(--glass-edge);border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.32), inset 0 1px 0 var(--glass-hi)}
+dialog.sheet::backdrop,dialog.ask::backdrop,dialog.thanks::backdrop{background:rgba(16,26,23,.34);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.sheet-head{background:transparent}
+#toast{background:color-mix(in srgb,var(--ink) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-edge)}
+
+@media(max-width:820px){
+  .shell{padding:8px;gap:8px}
+  .side{border-radius:20px}
+  .lists,#mapwrap{border-radius:20px}
+  .page .panel{border-radius:20px}
+  dialog.sheet{border-radius:20px 20px 0 0}
+}
+
+/* No blur available, or the person asked for less transparency / more contrast: use solid panels instead */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  :root{--panel:#FFFFFF;--panel-2:#FFFAF4;--glass-strong:#FFFFFF;--glass-edge:#CBB9AB;--line:#CBB9AB;--field-edge:#6B5D55;--aurora:none;--side-bg:#17483F}
+  body{background-image:none}
+  *,dialog,dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-color-scheme:dark) and ((prefers-reduced-transparency:reduce) or (prefers-contrast:more)){
+  :root{--panel:#17231F;--panel-2:#1C2B26;--glass-strong:#17231F;--glass-edge:#3C554B;--line:#3C554B;--field-edge:#8FA39A;--side-bg:#0B1411}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--panel:rgba(255,255,255,.92);--panel-2:rgba(255,255,255,.82);--glass-strong:#FFFFFF}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  @media (prefers-color-scheme:dark){:root{--panel:rgba(23,35,31,.95);--panel-2:rgba(28,43,38,.92);--glass-strong:#17231F}}
+}
+
+/* tidy-ups */
+.panel:has(> .stages){padding-top:0}
+.stages{margin:0 -18px 14px;padding:14px 18px 12px}
+@media (prefers-color-scheme:dark){
+  :root{
+    --aurora:
+      radial-gradient(900px 640px at 4% 0%, rgba(242,169,59,.30), transparent 62%),
+      radial-gradient(780px 580px at 100% 8%, rgba(224,86,106,.30), transparent 62%),
+      radial-gradient(1000px 760px at 60% 108%, rgba(46,140,118,.62), transparent 62%),
+      radial-gradient(680px 540px at 0% 100%, rgba(80,150,200,.34), transparent 62%),
+      linear-gradient(135deg,#112620 0%,#0A1613 100%);
+    --side-bg:linear-gradient(180deg,rgba(16,38,32,.72),rgba(10,24,20,.64));
+    --side-edge:rgba(255,255,255,.2);
+  }
+}

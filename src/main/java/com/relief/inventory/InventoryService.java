@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 /**
- * The shared stock. Donations are offered by donors, a coordinator confirms they arrived (stock goes up),
+ * The shared stock. Donations are offered by donors, a coordinator checks they are real and confirms them, then confirms they arrived (stock goes up),
  * and sending aid to a verified request takes items out (stock goes down). Every change is written to the ledger.
  * Stock is pooled by category: it is worked out from received donations minus shipments, never typed in by hand.
  */
@@ -28,7 +28,7 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class InventoryService {
 
-    /** incoming = offered but not yet arrived; received and sent are running totals; inStock = received - sent. */
+    /** incoming = offered or confirmed but not yet arrived; received and sent are running totals; inStock = received - sent. */
     public record StockRow(Category category, int incoming, int received, int sent, int inStock) {}
 
     private static final int MAX_QUANTITY = 1_000_000;
@@ -50,7 +50,7 @@ public class InventoryService {
             int sent = 0;
             for (Donation d : allDonations) {
                 if (d.getCategory() != c) continue;
-                if (d.getStatus() == null || d.getStatus() == DonationStatus.OFFERED) {
+                if (d.getStatus() == null || d.getStatus() == DonationStatus.OFFERED || d.getStatus() == DonationStatus.CONFIRMED) {
                     incoming += d.getQuantityAvailable();
                 } else if (d.getStatus() == DonationStatus.RECEIVED && d.getQuantityReceived() != null) {
                     received += d.getQuantityReceived();
@@ -68,12 +68,42 @@ public class InventoryService {
         return stock().stream().filter(r -> r.category() == c).mapToInt(StockRow::inStock).findFirst().orElse(0);
     }
 
+    /** A coordinator checked that the donation is real (for example by phone). The goods can only be received after this. */
+    @Transactional
+    public Donation confirm(Long donationId) {
+        Donation d = donations.findById(donationId)
+                .orElseThrow(() -> new NoSuchElementException("Donation " + donationId + " was not found."));
+        if (!isOffered(d)) {
+            throw new IllegalStateException("Donation " + d.getId() + " is already marked as " + label(d) + ".");
+        }
+        d.setStatus(DonationStatus.CONFIRMED);
+        donations.save(d);
+        ledger.append("DONATION_CONFIRMED", d.getId(), BigDecimal.ZERO,
+                "{\"category\":\"" + d.getCategory() + "\",\"offered\":" + d.getQuantityAvailable() + "}");
+        return d;
+    }
+
+    /** The donation looks fake or cannot go ahead. Nothing enters stock. Allowed before the goods arrive. */
+    @Transactional
+    public Donation reject(Long donationId) {
+        Donation d = donations.findById(donationId)
+                .orElseThrow(() -> new NoSuchElementException("Donation " + donationId + " was not found."));
+        if (!isOffered(d) && d.getStatus() != DonationStatus.CONFIRMED) {
+            throw new IllegalStateException("Donation " + d.getId() + " is already marked as " + label(d) + ".");
+        }
+        d.setStatus(DonationStatus.REJECTED);
+        donations.save(d);
+        ledger.append("DONATION_REJECTED", d.getId(), BigDecimal.ZERO,
+                "{\"category\":\"" + d.getCategory() + "\",\"offered\":" + d.getQuantityAvailable() + "}");
+        return d;
+    }
+
     /** The coordinator confirms the goods arrived. quantity is what really arrived (null = as offered). */
     @Transactional
     public Donation receive(Long donationId, Integer quantity) {
         Donation d = donations.findById(donationId)
                 .orElseThrow(() -> new NoSuchElementException("Donation " + donationId + " was not found."));
-        requireOffered(d);
+        requireConfirmed(d);
         int q = quantity == null ? d.getQuantityAvailable() : quantity;
         if (q < 1) throw new IllegalStateException("Enter how many items arrived (at least 1).");
         if (q > MAX_QUANTITY) throw new IllegalStateException("That number is too large. Please check it.");
@@ -91,7 +121,7 @@ public class InventoryService {
     public Donation markNotReceived(Long donationId) {
         Donation d = donations.findById(donationId)
                 .orElseThrow(() -> new NoSuchElementException("Donation " + donationId + " was not found."));
-        requireOffered(d);
+        requireConfirmed(d);
         d.setStatus(DonationStatus.NOT_RECEIVED);
         donations.save(d);
         ledger.append("DONATION_NOT_RECEIVED", d.getId(), BigDecimal.ZERO,
@@ -99,10 +129,21 @@ public class InventoryService {
         return d;
     }
 
-    private static void requireOffered(Donation d) {
-        if (d.getStatus() != null && d.getStatus() != DonationStatus.OFFERED) {
-            throw new IllegalStateException("Donation " + d.getId() + " is already marked as "
-                    + d.getStatus().name().toLowerCase().replace('_', ' ') + ".");
+    private static boolean isOffered(Donation d) {
+        return d.getStatus() == null || d.getStatus() == DonationStatus.OFFERED; // older rows have no status
+    }
+
+    private static String label(Donation d) {
+        return (d.getStatus() == null ? DonationStatus.OFFERED : d.getStatus()).name().toLowerCase().replace('_', ' ');
+    }
+
+    /** Goods are only received (or marked as not received) for a donation a coordinator has confirmed is real. */
+    private static void requireConfirmed(Donation d) {
+        if (isOffered(d)) {
+            throw new IllegalStateException("Confirm that donation " + d.getId() + " is real before marking it received.");
+        }
+        if (d.getStatus() != DonationStatus.CONFIRMED) {
+            throw new IllegalStateException("Donation " + d.getId() + " is already marked as " + label(d) + ".");
         }
     }
 

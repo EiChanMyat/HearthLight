@@ -9,7 +9,7 @@
 <script>Auth.require('DONOR');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -33,7 +33,7 @@
 <div class="page">
   <section class="panel" id="tab-list" role="tabpanel" aria-labelledby="tabBtn-list">
     <h2 class="panel-title">Your donations</h2>
-    <p class="hint">A coordinator confirms when your donation arrives. After that it joins our shared stock and is sent to verified requests, and every step is written in the open record.</p>
+    <p class="hint">A coordinator checks each donation and confirms when it arrives. After that it joins our shared stock and is sent to verified requests, and every step is written in the open record.</p>
     <div id="mine"><div class="empty">Loading...</div></div>
   </section>
 
@@ -138,5 +138,6 @@ async function refresh() {
 
 refresh().catch(() => { /* api() has already told the person what went wrong */ });
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>

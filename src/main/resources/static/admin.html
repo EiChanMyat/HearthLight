@@ -9,7 +9,7 @@
 <script>Auth.require('COORDINATOR');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Young+Serif&family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -21,6 +21,7 @@
     <button role="tab" id="tabBtn-requests" data-tab="requests" aria-selected="true" aria-controls="tab-requests" onclick="show('requests')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span>Requests</span></button>
     <button role="tab" id="tabBtn-donations" data-tab="donations" aria-selected="false" aria-controls="tab-donations" tabindex="-1" onclick="show('donations')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span>Donations</span></button>
     <button role="tab" id="tabBtn-inventory" data-tab="inventory" aria-selected="false" aria-controls="tab-inventory" tabindex="-1" onclick="show('inventory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Inventory</span></button>
+    <button role="tab" id="tabBtn-dashboard" data-tab="dashboard" aria-selected="false" aria-controls="tab-dashboard" tabindex="-1" onclick="show('dashboard')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Dashboard</span></button>
     <button role="tab" id="tabBtn-ledger" data-tab="ledger" aria-selected="false" aria-controls="tab-ledger" tabindex="-1" onclick="show('ledger')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h8"/></svg><span>Ledger</span></button>
     <button role="tab" id="tabBtn-chat" data-tab="chat" aria-selected="false" aria-controls="tab-chat" tabindex="-1" onclick="show('chat')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Messages</span><span class="nav-badge" id="chatBadge" hidden></span></button>
   </nav>
@@ -36,20 +37,20 @@
 <main class="content split">
 <div class="lists">
   <section class="panel" id="tab-requests" role="tabpanel" aria-labelledby="tabBtn-requests">
+    <div class="stages" id="reqStages" role="group" aria-label="Request stage"></div>
     <div class="field">
       <label for="sitFilter">Show requests for</label>
       <select id="sitFilter" onchange="sitFilter=this.value;refresh()"></select>
     </div>
-    <h2 class="panel-title">Waiting for aid</h2>
-    <p class="hint">Verified requests, most urgent and longest-waiting first. Press Send aid to take items out of stock.</p>
+    <h2 class="panel-title" id="reqTitle"></h2>
+    <p class="hint" id="reqHint"></p>
     <div id="queue"><div class="empty">Loading...</div></div>
-    <h2 class="panel-title">Other requests</h2>
-    <div id="others"><div class="empty">Loading...</div></div>
   </section>
 
   <section class="panel" id="tab-donations" role="tabpanel" aria-labelledby="tabBtn-donations" hidden>
-    <h2 class="panel-title">Donations on offer</h2>
-    <p class="hint">Everything donors have offered, newest first. Press Confirm arrival when the goods reach you. Only then do they count as stock.</p>
+    <div class="stages" id="donStages" role="group" aria-label="Donation stage"></div>
+    <h2 class="panel-title" id="donTitle"></h2>
+    <p class="hint" id="donHint"></p>
     <div id="dons"><div class="empty">Loading...</div></div>
   </section>
 
@@ -60,6 +61,12 @@
     <div id="stockRows"><div class="empty">Loading...</div></div>
     <h2 class="panel-title">Recent stock movements</h2>
     <div id="moves"></div>
+  </section>
+
+  <section class="panel" id="tab-dashboard" role="tabpanel" aria-labelledby="tabBtn-dashboard" hidden>
+    <h2 class="panel-title">Dashboard</h2>
+    <p class="hint">A live summary, worked out from the requests, the stock and the ledger each time you open it.</p>
+    <div id="dash"><div class="empty">Loading...</div></div>
   </section>
 
   <section class="panel" id="tab-ledger" role="tabpanel" aria-labelledby="tabBtn-ledger" hidden>
@@ -118,8 +125,9 @@
 <script src="shared.js"></script>
 <script src="detail.js"></script>
 <script src="chat.js"></script>
+<script src="dashboard.js"></script>
 <script>
-initTabs(['requests', 'donations', 'inventory', 'ledger', 'chat']);
+initTabs(['requests', 'donations', 'inventory', 'dashboard', 'ledger', 'chat']);
 showWho();
 
 /** Hide the map to use the whole width for the lists. The choice is remembered on this device. */
@@ -135,7 +143,8 @@ try { if (localStorage.getItem('hearthlight_map_hidden') === '1') setMapHidden(t
 function onTab(name) {
   if (name === 'ledger') loadLedger();
   if (name === 'inventory') loadInventory();
-  document.querySelector('main').classList.toggle('chatmode', name === 'chat'); // chat uses the room the map had
+  if (name === 'dashboard') loadDashboard();
+  document.querySelector('main').classList.toggle('chatmode', name === 'chat' || name === 'dashboard'); // these use the room the map had
   chatTab(name);
 }
 
@@ -174,6 +183,32 @@ async function confirmSend(id, btn) {
   toast(`Sent ${q} for request #${id}. Stock updated and recorded in the ledger.`);
   await refresh();
   if (typeof afterAct === 'function') afterAct(id);
+}
+
+/** Asks before confirming a donation nobody has phoned about yet (or one marked suspicious). Not a hard block. */
+async function safeToConfirmDonation(id) {
+  const d = await api(`/api/admin/donations/${id}`);
+  const last = (d.notes || []).find(n => n.outcome === 'CONFIRMED' || n.outcome === 'SUSPICIOUS'); // newest first
+  if (!last) return confirm(`No phone check is recorded for donation #${id} yet.\n\nConfirm it anyway?`);
+  if (last.outcome === 'SUSPICIOUS') return confirm(`Donation #${id} was marked as suspicious.\n\nConfirm it anyway?`);
+  return true;
+}
+
+/** The donation is real (a coordinator checked). Only after this can the goods be received. */
+async function confirmDonation(id, btn) {
+  if (!(await safeToConfirmDonation(id))) return;
+  await withBusy(btn, () => post(`/api/admin/donations/${id}/confirm`));
+  toast(`Donation #${id} confirmed as real. It counts as stock once the goods arrive.`);
+  await refresh();
+  if (typeof afterAct === 'function') afterAct(id, 'donation');
+}
+
+async function rejectDonation(id, btn) {
+  if (!confirm(`Reject donation #${id}?\n\nIt will never count as stock.`)) return;
+  await withBusy(btn, () => post(`/api/admin/donations/${id}/reject`));
+  toast(`Donation #${id} rejected. Nothing was added to stock.`);
+  await refresh();
+  if (typeof afterAct === 'function') afterAct(id, 'donation');
 }
 
 /** Confirm arrival: starts at what the donor offered, and can be changed to what really arrived. */
@@ -261,28 +296,100 @@ function fillSituationFilter(reqs) {
   $('sitFilter').value = sitFilter;
 }
 
+/* ---------- stage buttons: one button per step, so nobody scrolls through the other steps ---------- */
+const REQ_STAGES = [
+  { key: 'SUBMITTED', label: 'Unverified', statuses: ['SUBMITTED'], title: 'Waiting to be verified',
+    hint: 'New requests. Phone the person, then press Verify, or Reject if it looks wrong.' },
+  { key: 'VERIFIED', label: 'Verified', statuses: ['VERIFIED'], title: 'Waiting for aid',
+    hint: 'Verified requests, most urgent and longest-waiting first. Press Send aid to take items out of stock.' },
+  { key: 'MATCHED', label: 'Aid sent', statuses: ['MATCHED'], title: 'Aid sent',
+    hint: 'Aid has been taken out of stock. Press Start delivery when it is on its way.' },
+  { key: 'IN_TRANSIT', label: 'In transit', statuses: ['IN_TRANSIT'], title: 'In transit',
+    hint: 'On its way. Press Mark delivered when it arrives.' },
+  { key: 'DELIVERED', label: 'Delivered', statuses: ['DELIVERED'], title: 'Delivered', hint: 'Requests that have been delivered.' },
+  { key: 'CLOSED', label: 'Closed', statuses: ['REJECTED', 'CANCELLED'], title: 'Rejected or cancelled', hint: 'These did not go ahead.' },
+  { key: 'ALL', label: 'All', statuses: null, title: 'All requests', hint: 'Every request, newest first.' }
+];
+const DON_STAGES = [
+  { key: 'OFFERED', label: 'Offered', statuses: ['OFFERED'], title: 'Waiting to be confirmed',
+    hint: 'Phone the donor to check the donation is real, then press Confirm donation. Press Reject if it looks fake.' },
+  { key: 'CONFIRMED', label: 'Confirmed', statuses: ['CONFIRMED'], title: 'Confirmed, waiting to arrive',
+    hint: 'Press Confirm arrival when the goods reach you. Only then do they count as stock.' },
+  { key: 'RECEIVED', label: 'Received', statuses: ['RECEIVED'], title: 'Received', hint: 'These have arrived and are in stock.' },
+  { key: 'NOT_RECEIVED', label: 'Not received', statuses: ['NOT_RECEIVED'], title: 'Not received',
+    hint: 'Marked as not received. Nothing was added to stock.' },
+  { key: 'REJECTED', label: 'Rejected', statuses: ['REJECTED'], title: 'Rejected', hint: 'These donations were declined and never counted as stock.' },
+  { key: 'ALL', label: 'All', statuses: null, title: 'All donations',
+    hint: 'Every donation, newest first. Offered ones need checking, confirmed ones are waiting for the goods.' }
+];
+
+const remember = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* not remembered, fine */ } };
+const recall = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+let reqStage = recall('hl_reqStage'), donStage = recall('hl_donStage');
+
+const stageBar = (stages, count, active, fn) => stages.map(s => `<button type="button" class="stage${count(s) ? '' : ' zero'}" aria-pressed="${s.key === active}" onclick="${fn}('${s.key}')">
+  <span>${s.label}</span><b>${count(s)}</b></button>`).join('');
+
+/** The stage a request belongs to, so a request picked on the map jumps to its own stage. */
+const stageOf = r => (REQ_STAGES.find(s => s.statuses && s.statuses.includes(r.status)) || {}).key || 'ALL';
+function onSelectRequest(r) { reqStage = stageOf(r); remember('hl_reqStage', reqStage); }
+
+function setReqStage(k) { reqStage = k; remember('hl_reqStage', k); renderRequests(); }
+function setDonStage(k) { donStage = k; remember('hl_donStage', k); renderDonations(); }
+
+function renderRequests() {
+  const keep = r => !sitFilter || (r.situation || 'OTHER') === sitFilter; // the situation filter narrows the counts and the list; stats and map show everything
+  const mine = state.reqs.filter(keep);
+  const inStage = (s, r) => !s.statuses || s.statuses.includes(r.status);
+  const count = s => mine.filter(r => inStage(s, r)).length;
+  if (!REQ_STAGES.some(s => s.key === reqStage)) { // first visit: open the first step that has something waiting
+    const first = REQ_STAGES.slice(0, 4).find(s => count(s) > 0);
+    reqStage = first ? first.key : 'ALL';
+  }
+  const stage = REQ_STAGES.find(s => s.key === reqStage);
+  $('reqStages').innerHTML = stageBar(REQ_STAGES, count, reqStage, 'setReqStage');
+  $('reqTitle').textContent = stage.title;
+  $('reqHint').textContent = stage.hint;
+  // "Verified" keeps the server's priority order (most urgent first); the other steps show the newest first.
+  const list = stage.key === 'VERIFIED' ? state.queue.filter(keep) : mine.filter(r => inStage(stage, r)).sort((a, b) => b.id - a.id);
+  $('queue').innerHTML = list.map(card).join('') || `<div class="empty">${stage.key === 'VERIFIED' ? 'No verified requests waiting.' : 'None.'}</div>`;
+}
+
+function renderDonations() {
+  const status = d => d.status || 'OFFERED'; // older rows have no status: they count as offered
+  const inStage = (s, d) => !s.statuses || s.statuses.includes(status(d));
+  const count = s => state.dons.filter(d => inStage(s, d)).length;
+  if (!DON_STAGES.some(s => s.key === donStage)) { // first visit: open the first step that has something waiting
+    const first = DON_STAGES.slice(0, 2).find(s => count(s) > 0);
+    donStage = first ? first.key : 'ALL';
+  }
+  const stage = DON_STAGES.find(s => s.key === donStage);
+  $('donStages').innerHTML = stageBar(DON_STAGES, count, donStage, 'setDonStage');
+  $('donTitle').textContent = stage.title;
+  $('donHint').textContent = stage.hint;
+  $('dons').innerHTML = state.dons.filter(d => inStage(stage, d)).sort((a, b) => b.id - a.id).map(donationCard).join('') || '<div class="empty">No donations yet.</div>';
+}
+
 async function refresh() {
   const [reqs, dons, queue, stockRows] = await Promise.all([api('/api/requests'), api('/api/donations'), api('/api/requests/queue'), api('/api/admin/inventory')]);
   const stock = {};
   stockRows.forEach(r => { stock[r.category] = r.inStock; });
   state = { reqs, dons, queue, stock };
   fillSituationFilter(reqs);
-  const keep = r => !sitFilter || (r.situation || 'OTHER') === sitFilter; // filters the lists only; stats and map show everything
   const open = reqs.filter(r => !FINISHED.includes(r.status));
   renderStats([['Open requests', open.length], ['Waiting for aid', queue.length],
     ['Delivered', reqs.filter(r => r.status === 'DELIVERED').length],
     ['Items in stock', stockRows.reduce((n, r) => n + r.inStock, 0)]]);
   drawMarkers(reqs, dons);
-
-  const queued = new Set(queue.map(r => r.id));
-  $('queue').innerHTML = queue.filter(keep).map(card).join('') || '<div class="empty">No verified requests waiting.</div>';
-  $('others').innerHTML = reqs.filter(r => !queued.has(r.id) && keep(r)).sort((a, b) => b.id - a.id).map(card).join('') || '<div class="empty">None.</div>';
-  $('dons').innerHTML = dons.slice().sort((a, b) => b.id - a.id).map(donationCard).join('') || '<div class="empty">No donations yet.</div>';
+  renderRequests();
+  renderDonations();
   if (tab === 'ledger') loadLedger();
   if (tab === 'inventory') loadInventory();
+  if (tab === 'dashboard') loadDashboard();
 }
 
 refresh().catch(() => { /* api() has already told the person what went wrong */ });
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>

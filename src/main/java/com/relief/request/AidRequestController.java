@@ -1,6 +1,7 @@
 package com.relief.request;
 
 import com.relief.auth.CurrentUser;
+import com.relief.chat.ChatService;
 import com.relief.inventory.InventoryService;
 import com.relief.matching.MatchingService;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ public class AidRequestController {
     private final AidRequestService service;
     private final MatchingService matching;
     private final InventoryService inventory;
+    private final ChatService chat;
 
     @GetMapping
     public List<AidRequest> list(@AuthenticationPrincipal Jwt jwt) {
@@ -43,8 +45,15 @@ public class AidRequestController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a coordinator can do that. You can cancel your own requests.");
             }
         }
+        boolean byCoordinator = CurrentUser.isCoordinator(jwt);
+        RequestStatus before = service.get(id).getStatus();
         synchronized (inventory) { // stock changes one at a time
             AidRequest changed = service.changeStatus(id, to);
+            // Tell the requester in their chat. Not for their own cancel, and not when a coordinator only sends a request
+            // back from "aid sent" to verified (that is not news worth announcing as "verified").
+            if (byCoordinator && !(to == RequestStatus.VERIFIED && before != RequestStatus.SUBMITTED)) {
+                chat.requestStatus(changed, to);
+            }
             if (to == RequestStatus.CANCELLED || to == RequestStatus.VERIFIED) {
                 // Cancelled, or sent back from MATCHED to VERIFIED: anything already sent goes back into stock.
                 inventory.returnStock(id);

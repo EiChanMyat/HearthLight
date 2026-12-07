@@ -178,3 +178,73 @@ input:focus{outline:none;border-color:var(--jade)}
   .photo{height:auto;aspect-ratio:16/10;max-height:240px}
   .slide figcaption{padding:14px 16px 8px}
 }
+
+/* =====================================================================================================================
+   Glassmorphism for the home and sign-in pages: the same colours as the signed-in pages, frosted panels over a soft background.
+   Only colours, blur, borders and rounding change. Solid panels are used when the browser cannot blur, or when the person asks
+   for less transparency or more contrast (see the end).
+   ===================================================================================================================== */
+:root{
+  --glass:rgba(255,255,255,.60); --glass-2:rgba(255,255,255,.42); --glass-strong:rgba(255,255,255,.86);
+  --glass-edge:rgba(255,255,255,.85); --glass-hi:rgba(255,255,255,.75);
+  --glass-shadow:0 12px 40px rgba(23,72,63,.14), inset 0 1px 0 var(--glass-hi);
+  --blur:blur(20px) saturate(170%);
+  --aurora:
+    radial-gradient(900px 620px at 6% 0%, rgba(242,169,59,.42), transparent 62%),
+    radial-gradient(760px 560px at 100% 10%, rgba(224,86,106,.26), transparent 62%),
+    radial-gradient(1000px 740px at 62% 106%, rgba(36,94,83,.40), transparent 62%),
+    radial-gradient(640px 520px at 0% 100%, rgba(124,196,221,.32), transparent 62%),
+    linear-gradient(135deg,#FFF3E6 0%,#E4EFE8 100%);
+  --soft:#5C4F48; --line:rgba(43,35,32,.16); --mist:rgba(36,94,83,.14); --field-edge:rgba(43,35,32,.34);
+}
+body,.auth-page{background-color:#E6EFE9;background-image:var(--aurora);background-attachment:fixed;background-size:cover}
+.top,.how,.where,.slider,.wcard,.fact,.card,.cta .wrap,.live,.notice{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+
+/* top bar: a floating glass pill */
+.top{margin-top:14px;padding:12px 22px;background:var(--glass);border:1px solid var(--glass-edge);border-radius:999px;box-shadow:var(--glass-shadow)}
+
+/* buttons */
+.btn-warm,.btn-jade{box-shadow:0 6px 18px rgba(23,72,63,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-line{background:var(--glass);border-color:var(--field-edge);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.btn-line:hover{background:var(--glass-strong)}
+
+/* bands become frosted strips; their cards are glass on top */
+.how,.where{background:var(--glass-2);border-top:1px solid var(--glass-edge);border-bottom:1px solid var(--glass-edge)}
+.trust-grid{gap:24px}
+.fact{background:var(--glass);border:1px solid var(--glass-edge);border-top:4px solid var(--marigold);border-radius:22px;padding:22px 22px 24px;box-shadow:var(--glass-shadow)}
+.wcard{background:var(--glass);border:1px solid var(--glass-edge);border-radius:22px;box-shadow:var(--glass-shadow)}
+.slider{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow)}
+.ctl{background:var(--glass);border-color:var(--field-edge)}
+.ctl:hover{background:var(--glass-strong)}
+.notice{background:rgba(251,225,216,.72);border:1px solid var(--glass-edge);border-left:4px solid var(--rose);border-radius:12px}
+
+/* dark jade panels keep dark text-free contrast: nearly solid jade glass with a light edge */
+.live{background:linear-gradient(135deg,rgba(23,72,63,.90),rgba(36,94,83,.84));border:1px solid rgba(255,255,255,.26);box-shadow:0 14px 40px rgba(10,40,34,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+.cta{background:transparent;padding:40px 0 56px}
+.cta .wrap{background:linear-gradient(135deg,rgba(23,72,63,.92),rgba(36,94,83,.86));border:1px solid rgba(255,255,255,.26);border-radius:34px;padding:52px clamp(24px,5vw,56px);
+  max-width:1072px;box-shadow:0 18px 50px rgba(10,40,34,.30),inset 0 1px 0 rgba(255,255,255,.22)}
+.cta .btn-line{background:rgba(255,255,255,.10)}
+
+/* sign-in card */
+.card{background:var(--glass-strong);border:1px solid var(--glass-edge);border-radius:28px;box-shadow:0 18px 56px rgba(23,72,63,.18),inset 0 1px 0 var(--glass-hi)}
+input[type=text],input[type=email],input[type=password],input[type=tel]{background:rgba(255,255,255,.62);border-color:var(--field-edge);box-shadow:inset 0 1px 3px rgba(43,35,32,.06)}
+input:focus{box-shadow:0 0 0 4px rgba(23,72,63,.20)}
+.role span{background:rgba(255,255,255,.5);border-color:var(--field-edge)}
+.role input:checked + span{background:rgba(221,235,229,.85);border-color:var(--jade)}
+.switch{background:var(--mist);border:1px solid var(--glass-edge)}
+.msg{background:rgba(253,232,232,.9)}
+
+@media(max-width:860px){.top{padding:10px 16px}.cta .wrap{border-radius:26px}}
+
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  :root{--glass:#FFFFFF;--glass-2:#FFF5EC;--glass-strong:#FFFFFF;--glass-edge:#CBB9AB;--line:#CBB9AB;--field-edge:#6B5D55;--aurora:none}
+  body,.auth-page{background-image:none;background-color:#FFF5EC}
+  .how,.where{background:#FBE1D8}
+  .cta .wrap,.live{background:#17483F}
+  *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--glass:rgba(255,255,255,.92);--glass-2:rgba(255,245,236,.85);--glass-strong:#FFFFFF}
+}
+
+.auth-main{padding-top:28px}

@@ -3,6 +3,9 @@ package com.relief.chat;
 import com.relief.auth.AppUser;
 import com.relief.auth.AppUserRepository;
 import com.relief.auth.Role;
+import com.relief.donation.Donation;
+import com.relief.request.AidRequest;
+import com.relief.request.RequestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -96,6 +99,62 @@ public class ChatService {
         out.sort(Comparator.comparing((ThreadSummary t) -> t.lastAt() == null ? Instant.EPOCH : t.lastAt()).reversed()
                 .thenComparing(ThreadSummary::name, String.CASE_INSENSITIVE_ORDER));
         return out;
+    }
+
+    // ---- Automatic updates: the person is told in their chat when something changes, so they do not have to keep checking.
+    // These messages have no sender (senderId is empty) and are shown as "Hearthlight". The words are fixed English
+    // sentences; the pages translate them (see i18n.js), so change a sentence here and there together.
+
+    /** Posts one automatic message into this person's chat. A missing person (older demo data) is skipped. */
+    @Transactional
+    public void notifyUser(Long userId, String text) {
+        if (userId == null) {
+            return;
+        }
+        ChatMessage m = new ChatMessage();
+        m.setUserId(userId);
+        m.setSenderName("Hearthlight");
+        m.setFromCoordinator(true);
+        m.setBody(text);
+        messages.save(m);
+    }
+
+    /** A coordinator moved a request along. MATCHED is skipped: the "aid sent" message covers it. */
+    public void requestStatus(AidRequest r, RequestStatus to) {
+        String text = switch (to) {
+            case VERIFIED -> "Your request #" + r.getId() + " was verified. It is now waiting for aid.";
+            case IN_TRANSIT -> "Aid for your request #" + r.getId() + " is on its way to you.";
+            case DELIVERED -> "Your request #" + r.getId() + " was marked delivered. Message us here if anything is missing.";
+            case REJECTED -> "Your request #" + r.getId() + " could not be verified and was rejected. Message us here if you think this is a mistake.";
+            case CANCELLED -> "Your request #" + r.getId() + " was cancelled by a coordinator.";
+            default -> null;
+        };
+        if (text != null) {
+            notifyUser(r.getRequesterId(), text);
+        }
+    }
+
+    public void aidSent(AidRequest r) {
+        notifyUser(r.getRequesterId(), "Aid was sent for your request #" + r.getId() + ": " + r.getQuantitySent()
+                + " of " + r.getQuantity() + " " + r.getCategory().name().toLowerCase() + " so far.");
+    }
+
+    public void donationConfirmed(Donation d) {
+        notifyUser(d.getDonorId(), "Your donation #" + d.getId() + " was confirmed. Thank you! A coordinator will mark it received when it arrives.");
+    }
+
+    public void donationRejected(Donation d) {
+        notifyUser(d.getDonorId(), "Your donation #" + d.getId() + " could not be confirmed and was declined. Message us here if you think this is a mistake.");
+    }
+
+    public void donationReceived(Donation d) {
+        int q = d.getQuantityReceived() == null ? d.getQuantityAvailable() : d.getQuantityReceived();
+        notifyUser(d.getDonorId(), "Thank you! Your donation #" + d.getId() + " arrived: " + q + " "
+                + d.getCategory().name().toLowerCase() + " received.");
+    }
+
+    public void donationNotReceived(Donation d) {
+        notifyUser(d.getDonorId(), "Your donation #" + d.getId() + " was marked as not received. Message us here if this is a mistake.");
     }
 
     public long unreadForUser(Long userId) {

@@ -15,8 +15,10 @@ const chatWhen = iso => new Date(iso).toLocaleString([], { dateStyle: 'short', t
 
 function chatBubble(m) {
   const side = m.fromCoordinator === isCoord ? 'me' : 'them'; // my side of the conversation sits on the right
-  const who = m.senderId === ME.id ? 'You' : esc(m.senderName) + (m.fromCoordinator ? ' (coordinator)' : '');
-  return `<div class="cmsg ${side}"><div class="bubble">${esc(m.body)}</div><div class="when">${who} &middot; ${chatWhen(m.createdAt)}</div></div>`;
+  const auto = m.senderId == null && m.fromCoordinator;       // an automatic update from Hearthlight, not a person
+  const who = auto ? 'Hearthlight (automatic update)'
+    : m.senderId === ME.id ? 'You' : esc(m.senderName) + (m.fromCoordinator ? ' (coordinator)' : '');
+  return `<div class="cmsg ${side}${auto ? ' auto' : ''}"><div class="bubble">${esc(m.body)}</div><div class="when">${who} &middot; ${chatWhen(m.createdAt)}</div></div>`;
 }
 
 async function chatLoad(reset) {
@@ -59,6 +61,7 @@ async function chatThreads() {
 
 async function chatPick(id) {
   chat.peer = id;
+  if (!chat.threads.some(x => x.userId === id)) await chatThreads(); // opened from a details panel before the list was loaded
   const t = chat.threads.find(x => x.userId === id);
   $('chatHead').textContent = t ? `${t.name} (${cap(t.role)})` : 'Conversation';
   $('chatForm').hidden = false;

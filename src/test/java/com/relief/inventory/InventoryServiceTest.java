@@ -65,11 +65,20 @@ class InventoryServiceTest {
         service = new InventoryService(donations, shipments, requests, requestService, ledger);
     }
 
+    /** A donation a coordinator has already confirmed is real, so its goods can be received. */
     private Donation donation(long id, Category c, int qty) {
+        Donation d = offered(id, c, qty);
+        d.setStatus(DonationStatus.CONFIRMED);
+        return d;
+    }
+
+    /** A donation nobody has checked yet. */
+    private Donation offered(long id, Category c, int qty) {
         Donation d = new Donation();
         d.setId(id);
         d.setCategory(c);
         d.setQuantityAvailable(qty);
+        d.setStatus(DonationStatus.OFFERED);
         donationStore.add(d);
         return d;
     }
@@ -111,6 +120,45 @@ class InventoryServiceTest {
         donation(1, Category.FOOD, 10);
         service.receive(1L, null);
         assertThrows(IllegalStateException.class, () -> service.receive(1L, null));
+    }
+
+    @Test
+    void goodsCannotBeReceivedUntilTheDonationIsConfirmedAsReal() {
+        offered(1, Category.FOOD, 10);
+        assertThrows(IllegalStateException.class, () -> service.receive(1L, null));
+        assertThrows(IllegalStateException.class, () -> service.markNotReceived(1L));
+        assertEquals(0, stockOf(Category.FOOD));
+
+        Donation d = service.confirm(1L);
+        assertEquals(DonationStatus.CONFIRMED, d.getStatus());
+        verify(ledger).append(eq("DONATION_CONFIRMED"), eq(1L), eq(BigDecimal.ZERO), any());
+        assertEquals(0, stockOf(Category.FOOD)); // confirmed is still only a promise
+        assertEquals(10, service.stock().stream().filter(r -> r.category() == Category.FOOD).findFirst().orElseThrow().incoming());
+
+        service.receive(1L, null);
+        assertEquals(10, stockOf(Category.FOOD));
+    }
+
+    @Test
+    void aRejectedDonationNeverEntersStockAndCannotBeReceived() {
+        offered(1, Category.WATER, 40);
+        Donation d = service.reject(1L);
+        assertEquals(DonationStatus.REJECTED, d.getStatus());
+        verify(ledger).append(eq("DONATION_REJECTED"), eq(1L), eq(BigDecimal.ZERO), any());
+        assertThrows(IllegalStateException.class, () -> service.receive(1L, null));
+        assertThrows(IllegalStateException.class, () -> service.confirm(1L));
+        assertEquals(0, stockOf(Category.WATER));
+        assertEquals(0, service.stock().stream().filter(r -> r.category() == Category.WATER).findFirst().orElseThrow().incoming());
+    }
+
+    @Test
+    void aConfirmedDonationCanStillBeRejectedBeforeItArrivesButNotAfter() {
+        donation(1, Category.FOOD, 10);
+        service.reject(1L);
+        donation(2, Category.FOOD, 10);
+        service.receive(2L, null);
+        assertThrows(IllegalStateException.class, () -> service.reject(2L));
+        assertThrows(IllegalStateException.class, () -> service.confirm(2L));
     }
 
     @Test
